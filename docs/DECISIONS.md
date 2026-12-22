@@ -1,0 +1,40 @@
+# Decisions
+
+The choices I've made so far, and why. I add to this as I go.
+
+## 1. The match: a seeded script that loops
+**Decision:** the `demo` match is generated once from a fixed seed, saved as a script, and replayed ball by ball, looping forever.
+**Why:** a seed gives the same match every time. I know the correct score at every point, so I can test against it and reproduce bugs. Commentary can be written once per ball and reused on every loop, which keeps AI use inside free limits.
+**Trade-off:** fans see the same match each loop. Outcomes are weighted (dots and singles common, fives rare) so it still feels real.
+
+## 2. One ball counter for the whole match
+**Decision:** every delivery gets a `seq` number: 1, 2, 3 … It never resets, not per over, not when the match loops, not after a restart.
+**Why:** a reconnecting fan sends their last `seq` and gets everything after it, in order. A gap in the numbers shows a ball is missing.
+
+## 3. Cricket scoring
+- Wides and no-balls add an extra run to the team, not the batter, and are bowled again. An over can have more than 6 deliveries.
+- Overs show legal balls only: 14.3 means 14 overs and 3 balls, so run rate uses 14.5 overs.
+
+## 4. AI never writes numbers or SQL
+**Decision:** for "Ask the match", the AI only picks a question type from a fixed list (for example `top_scorer`) and, where needed, a player or over. My code runs a pre-written query and builds the sentence. Questions the data can't answer, like who will win, get a polite refusal.
+**Why:** no invented numbers, no AI-written SQL that could be wrong or harmful, and a fixed set of queries I can test.
+
+## 5. Free AI only
+**Decision:** Cloudflare Workers AI first, then Gemini Flash-Lite, then Groq, then a plain fallback. Chat checks: a blocked-word list, then Cloudflare, then Gemini. No paid plans.
+**Why:** the design needs few AI calls, so free tiers should be enough. I'll confirm with a real test and stop each provider before its daily limit.
+
+## 6. Hosting
+**Decision:** my own VPS, deployed with Dokploy, at a subdomain of my existing domain. The app gets a memory cap so it can't affect anything else on the server.
+**Why:** the simulator and WebSockets need a server that's always on. Free platforms either sleep when idle or don't keep live connections.
+
+## 7. Auth
+**Decision:** passwords hashed with a slow, salted hash. Login returns a signed token that lasts 24 hours; no refresh token. Admin actions check the role in the database.
+**Why:** secure enough for this project and simple to explain.
+
+## 8. Scaling later
+**Decision:** start with one server. For two or more (G1), share each new ball through Redis pub/sub.
+**Why:** saving a ball is cheap (one every few seconds); sending it to every fan is the expensive part. Redis pub/sub doesn't keep messages, but the database does, so a server that sees a gap can fetch the missing balls. Kafka would only make sense at a much bigger scale.
+
+## Still to decide
+- Exact tech stack
+- Match length (planned: 20 overs per side)
