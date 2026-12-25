@@ -9,7 +9,9 @@ const [address = "ws://localhost:3000", fanCount = "50", seconds = "40"] = proce
 
 const fans = Array.from({ length: Number(fanCount) }, () => ({ seqs: [] as number[], ws: null as WebSocket | null, drops: 0 }));
 const firstSeen = new Map<number, number>(); // seq -> when the first fan got it
-const delays: number[] = []; // server time to fan. Only exact if both clocks agree
+const delays: number[] = []; // server time to fan, before correcting for the clocks
+let bestPing = Infinity;
+let clockGap = 0; // how far the server's clock is ahead of ours, from the fastest ping
 const spreads: number[] = []; // first fan to this fan. Needs no clock match
 let problems = 0;
 let stopping = false;
@@ -19,11 +21,28 @@ function connect(fan: (typeof fans)[number]) {
   const ws = new WebSocket(`${address}/ws?matchId=demo${last ? `&since=${last}` : ""}`);
   fan.ws = ws;
   let liveAfter = Infinity;
+  let serverTime = 0;
+  let gotStateAt = 0;
+  let pingedAt = 0;
+  ws.on("open", () => {
+    pingedAt = Date.now();
+    ws.ping();
+  });
+  ws.on("pong", () => {
+    const ping = Date.now() - pingedAt;
+    if (!serverTime || ping >= bestPing) return;
+    bestPing = ping;
+    clockGap = serverTime + ping / 2 - gotStateAt;
+  });
   ws.on("message", (data) => {
     if (fan.ws !== ws) return;
     const now = Date.now();
     const message = JSON.parse(String(data));
-    if (message.type === "state") liveAfter = message.lastSeq;
+    if (message.type === "state") {
+      liveAfter = message.lastSeq;
+      serverTime = Date.parse(message.serverTime);
+      gotStateAt = now;
+    }
     if (message.type !== "ball") return;
     const previous = fan.seqs.at(-1);
     if (previous && message.seq !== previous + 1) problems += 1;
@@ -60,10 +79,11 @@ setTimeout(() => {
   const lasts = fans.map((fan) => fan.seqs.at(-1) ?? 0);
   const newest = Math.max(...lasts);
   const behind = lasts.filter((seq) => seq < newest).length;
+  const real = delays.map((delay) => Math.round(delay + clockGap));
   const p = (list: number[], part: number) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * part)] ?? NaN;
   console.log(`${fans.length} fans, ${firstSeen.size} live balls, ${fans.reduce((n, f) => n + f.drops, 0)} lost connections`);
   console.log(`missed, repeated or out of order: ${problems}, fans behind at the end: ${behind}`);
-  console.log(`server to fan:      half under ${p(delays, 0.5)} ms, 99% under ${p(delays, 0.99)} ms, worst ${p(delays, 1)} ms`);
+  console.log(`server to fan:      half under ${p(real, 0.5)} ms, 99% under ${p(real, 0.99)} ms, worst ${p(real, 1)} ms (clock gap ${Math.round(clockGap)} ms corrected)`);
   console.log(`first to last fan:  99% under ${p(spreads, 0.99)} ms, worst ${p(spreads, 1)} ms`);
-  process.exit(problems || behind || firstSeen.size === 0 || p(delays, 1) > 1_000 ? 1 : 0);
+  process.exit(problems || behind || firstSeen.size === 0 || bestPing === Infinity || p(real, 1) > 1_000 ? 1 : 0);
 }, Number(seconds) * 1_000);

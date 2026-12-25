@@ -1,10 +1,11 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
+import { Tokens } from "./auth/tokens.js";
 import { createPool } from "./db/pool.js";
 
 // Nothing in these tests reaches the database, so this address is never used.
-const app = createApp(createPool("postgres://nobody@localhost:1/none"));
+const app = createApp({ pool: createPool("postgres://nobody@localhost:1/none"), tokens: new Tokens("x".repeat(32)) });
 
 describe("app", () => {
   it("GET /api/health says ok", async () => {

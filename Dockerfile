@@ -22,6 +22,9 @@ COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 RUN npm ci --omit=dev --workspace @krikbuzz/server && npm cache clean --force
 
+# Argon2 is compiled code. Fail the build here if it can't load, instead of after a deploy.
+RUN node -e "import('@node-rs/argon2').then((a) => a.hash('test'))"
+
 COPY --from=build /app/apps/server/dist apps/server/dist
 
 # Don't run as root inside the container.

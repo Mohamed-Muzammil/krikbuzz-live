@@ -1,25 +1,28 @@
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import type pg from "pg";
+import type { Tokens } from "./auth/tokens.js";
+import { handleError } from "./http/errors.js";
+import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
-import { matchesRouter } from "./routes/matches.js";
+import { type Bowl, matchesRouter } from "./routes/matches.js";
 
-// Turns crashes and bad JSON into a clean reply, without leaking details to the caller.
-const handleError: ErrorRequestHandler = (error, _req, res, next) => {
-  if (res.headersSent) return next(error);
-  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-  if (status === 500) console.error(error);
-  res.status(status).json({ error: status === 500 ? "server_error" : "bad_request" });
-};
+export interface AppDeps {
+  pool: pg.Pool;
+  tokens: Tokens;
+  bowlers?: Map<string, Bowl>;
+}
 
 // Builds the app without starting it, so tests can call it directly.
-export function createApp(pool: pg.Pool) {
+export function createApp({ pool, tokens, bowlers = new Map() }: AppDeps) {
   const app = express();
 
   app.disable("x-powered-by"); // don't advertise the framework
+  app.set("trust proxy", 1); // our reverse proxy tells us the caller's real address
   app.use(express.json({ limit: "10kb" })); // small bodies only
 
   app.use("/api/health", healthRouter);
-  app.use("/api/matches", matchesRouter(pool));
+  app.use("/api/auth", authRouter(pool, tokens));
+  app.use("/api/matches", matchesRouter(pool, tokens, bowlers));
 
   // Anything we don't handle gets a clear JSON 404.
   app.use((_req, res) => {

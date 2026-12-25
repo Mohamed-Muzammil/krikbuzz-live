@@ -28,7 +28,7 @@ The choices I've made so far, and why. I add to this as I go.
 **Why:** the simulator and WebSockets need a server that's always on. Free platforms either sleep when idle or don't keep live connections.
 
 ## 7. Auth
-**Decision:** passwords hashed with a slow, salted hash. Login returns a signed token that lasts 24 hours; no refresh token. Admin actions check the role in the database.
+**Decision:** passwords hashed with Argon2id, which is slow and salted. Login returns a signed token that lasts 24 hours; no refresh token. The token only holds the user id, and admin actions check the role in the database. The admin account comes from server settings, never from sign up.
 **Why:** secure enough for this project and simple to explain.
 
 ## 8. Scaling later

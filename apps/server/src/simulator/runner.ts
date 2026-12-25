@@ -5,6 +5,7 @@
 import type pg from "pg";
 import { ballsSince } from "../matches/match.repo.js";
 import { playNextBall } from "../matches/match.service.js";
+import type { BallEvent } from "../matches/types.js";
 import type { Hub } from "../realtime/hub.js";
 
 interface Options {
@@ -70,9 +71,10 @@ export class MatchRunner {
   }
 
   /** Save one ball, then send it to fans. */
-  async bowl(): Promise<void> {
+  async bowl(): Promise<BallEvent> {
     const ball = await playNextBall(this.pool, this.matchId);
     if (!this.hub.publish(ball)) await this.sync();
+    return ball;
   }
 
   /** Send any saved balls that this server hasn't sent yet. */

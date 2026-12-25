@@ -1,4 +1,7 @@
 import { createApp } from "./app.js";
+import { hashPassword } from "./auth/passwords.js";
+import { Tokens } from "./auth/tokens.js";
+import { saveAdmin } from "./auth/user.repo.js";
 import { loadConfig } from "./config.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
@@ -17,7 +20,12 @@ const pool = createPool(config.databaseUrl, config.databaseCaCert);
 const hub = new Hub();
 const runner = new MatchRunner(pool, hub, DEMO_MATCH);
 
-const server = createApp(pool).listen(config.port, () => {
+const app = createApp({
+  pool,
+  tokens: new Tokens(config.jwtSecret),
+  bowlers: new Map([[DEMO_MATCH, () => runner.bowl()]]),
+});
+const server = app.listen(config.port, () => {
   console.log(`Krikbuzz server listening on port ${config.port}`);
 });
 const closeWebSockets = attachWebSocket(server, hub);
@@ -29,6 +37,7 @@ async function startMatch(): Promise<void> {
   while (!stopping) {
     try {
       await migrate(pool);
+      if (config.admin) await saveAdmin(pool, config.admin.email, await hashPassword(config.admin.password));
       await createMatchIfMissing(pool, DEMO_MATCH, DEMO_SEED, newMatch(DEMO_TEAMS));
       hub.open(DEMO_MATCH, await ballsSince(pool, DEMO_MATCH, 0));
       if (!stopping) runner.start();

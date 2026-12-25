@@ -73,7 +73,7 @@ export class Hub {
 
     // Asked for balls we no longer keep, or a seq that doesn't exist: tell them to start fresh.
     const outOfRange = since !== null && (since < first - 1 || since > last);
-    fan.send(JSON.stringify({ type: outOfRange ? "reset" : "state", matchId, firstSeq: first, lastSeq: last }));
+    fan.send(JSON.stringify({ type: outOfRange ? "reset" : "state", matchId, firstSeq: first, lastSeq: last, serverTime: new Date().toISOString() }));
 
     if (since === null) {
       const latest = room.balls.at(-1); // new fan: just show the current score

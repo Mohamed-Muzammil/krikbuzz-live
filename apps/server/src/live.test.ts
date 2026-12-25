@@ -7,6 +7,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { createApp } from "./app.js";
+import { Tokens } from "./auth/tokens.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { newMatch } from "./engine/engine.js";
@@ -19,6 +20,7 @@ import { attachWebSocket } from "./realtime/socket.js";
 import { MatchRunner } from "./simulator/runner.js";
 
 const url = process.env.TEST_DATABASE_URL;
+const tokens = new Tokens("x".repeat(32));
 const FAST = { ballEveryMs: 20, followEveryMs: 20 };
 
 describe.skipIf(!url)("live feed with a real database", () => {
@@ -41,7 +43,7 @@ describe.skipIf(!url)("live feed with a real database", () => {
   async function startServer(id: string) {
     const hub = new Hub();
     hub.open(id, await ballsSince(pool, id, 0));
-    const server: Server = createServer(createApp(pool));
+    const server: Server = createServer(createApp({ pool, tokens }));
     const closeWebSockets = attachWebSocket(server, hub);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = `ws://127.0.0.1:${(server.address() as AddressInfo).port}/ws?matchId=${id}`;
@@ -88,7 +90,7 @@ describe.skipIf(!url)("live feed with a real database", () => {
     const id = await createMatch();
     const sent = [];
     for (let i = 0; i < 5; i++) sent.push(await playNextBall(pool, id));
-    const app = createApp(pool);
+    const app = createApp({ pool, tokens });
     const res = await request(app).get(`/api/matches/${id}/balls?since=2`);
     expect(res.body).toEqual({ balls: sent.slice(2) });
     expect((await request(app).get("/api/matches/nope/balls")).status).toBe(404);
