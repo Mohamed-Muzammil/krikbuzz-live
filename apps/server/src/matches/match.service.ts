@@ -3,7 +3,9 @@ import { inTransaction } from "../db/pool.js";
 import { applyBall, newMatch, runRate } from "../engine/engine.js";
 import { generateScript } from "../engine/script.js";
 import type { Outcome } from "../engine/types.js";
+import * as predictions from "../predictions/prediction.repo.js";
 import * as repo from "./match.repo.js";
+import { endsInnings, endsOver, nextOver, type OverId } from "./over.js";
 import type { BallEvent } from "./types.js";
 
 export const LOOPS_KEPT = 3; // about 750 balls, or half an hour of play
@@ -62,7 +64,25 @@ export async function playNextBall(pool: pg.Pool, matchId: string): Promise<Ball
       emittedAt: new Date().toISOString(),
     };
     await repo.insertBall(db, ball);
+    await updatePredictions(db, ball, match.overs);
     await repo.saveProgress(db, match);
     return ball;
   });
+}
+
+/** Lock, score and open overs. Same transaction as the ball, so they can't disagree. */
+async function updatePredictions(db: pg.PoolClient, ball: BallEvent, oversPerSide: number): Promise<void> {
+  if (ball.delivery === 1) {
+    await predictions.lockOver(db, ball.matchId, ball);
+    await predictions.openOvers(db, ball.matchId, upcomingOvers(ball, oversPerSide));
+  }
+  if (endsOver(ball, oversPerSide)) await predictions.settleOver(db, ball.matchId, ball);
+  if (endsInnings(ball, oversPerSide)) await predictions.voidRemainingOvers(db, ball.matchId, ball.loop, ball.innings);
+}
+
+/** Every over left in this innings, and the first over of the next one. */
+function upcomingOvers(ball: BallEvent, oversPerSide: number): OverId[] {
+  const { loop, innings, over } = ball;
+  const rest = Array.from({ length: oversPerSide - over }, (_, i) => ({ loop, innings, over: over + 1 + i }));
+  return [...rest, nextOver({ ...ball, over: oversPerSide }, oversPerSide)];
 }

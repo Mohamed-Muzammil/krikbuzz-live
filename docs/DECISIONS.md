@@ -46,3 +46,8 @@ The choices I've made so far, and why. I add to this as I go.
 ## 11. Only one server bowls
 **Decision:** the server that bowls holds a Postgres advisory lock. A second server follows by reading new balls from the database, and takes over if the first one stops.
 **Why:** during a deploy the old and new versions can run together for a moment, and the match must not run twice as fast or stop.
+
+## 12. Predictions that can't be cheated
+**Decision:** each over has a row in the database that says if it's open. The first ball of the over locks that row in the same transaction that saves the ball, and a guess is only saved while the row is open. The primary key allows one guess per fan per over. Points are given in the same transaction as the over's last ball. If an innings ends early, overs that were never bowled give no points.
+**Why:** checking the time or the score in normal code leaves a tiny gap where a late guess could slip in. The database closes that gap.
+**Known limit:** the demo match repeats the same script, so someone who watched a full match could remember the overs. A real match wouldn't have this problem.

@@ -58,6 +58,37 @@ const MIGRATIONS = [
       ALTER TABLE users ENABLE ROW LEVEL SECURITY;
     `,
   },
+  {
+    id: "003_predictions",
+    sql: `
+      -- One row per over: is it still open for predictions?
+      CREATE TABLE over_windows (
+        match_id text    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+        loop     integer NOT NULL,
+        innings  integer NOT NULL,
+        over_no  integer NOT NULL,
+        status   text    NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'locked', 'settled', 'void')),
+        runs     integer,
+        PRIMARY KEY (match_id, loop, innings, over_no)
+      );
+
+      CREATE TABLE predictions (
+        user_id    uuid    NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        match_id   text    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+        loop       integer NOT NULL,
+        innings    integer NOT NULL,
+        over_no    integer NOT NULL,
+        bucket     text    NOT NULL CHECK (bucket IN ('0-5', '6-10', '11+')),
+        points     integer,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, match_id, loop, innings, over_no) -- one guess per fan per over
+      );
+      CREATE INDEX predictions_by_over ON predictions (match_id, loop, innings, over_no);
+
+      ALTER TABLE over_windows ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE predictions  ENABLE ROW LEVEL SECURITY;
+    `,
+  },
 ];
 
 /** Bring the database up to date. Safe to run on every start. */

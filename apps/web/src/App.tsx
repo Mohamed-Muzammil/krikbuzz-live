@@ -62,7 +62,7 @@ export function App() {
             </button>
           </div>
         ) : (
-          <MatchScreen match={match} auth={auth} />
+          <MatchScreen match={match} auth={auth} onLogIn={() => setShowAuth(true)} />
         )}
       </main>
 

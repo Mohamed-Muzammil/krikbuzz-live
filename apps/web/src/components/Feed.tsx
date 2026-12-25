@@ -7,7 +7,6 @@ const OVERS_SHOWN = 8;
 export function Feed({ overs, recovered }: { overs: Over[]; recovered: Snapshot["recovered"] }) {
   return (
     <section className="feed" aria-label="Ball by ball">
-      <h2>Ball by ball</h2>
       {overs.length === 0 && <p className="empty">The first ball is on its way.</p>}
       {overs.slice(0, OVERS_SHOWN).map((over, i) => {
         const last = over.balls.at(-1)!;

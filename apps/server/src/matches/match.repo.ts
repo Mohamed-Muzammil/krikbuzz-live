@@ -1,6 +1,7 @@
 // The only file with SQL for matches and balls.
 import type pg from "pg";
 import type { MatchState } from "../engine/types.js";
+import { HttpError } from "../http/errors.js";
 import type { BallEvent } from "./types.js";
 
 type Db = pg.Pool | pg.PoolClient;
@@ -29,6 +30,15 @@ export async function listMatches(db: Db): Promise<MatchRow[]> {
 export async function findMatch(db: Db, id: string): Promise<MatchRow | undefined> {
   return (await db.query<MatchRow>("SELECT * FROM matches WHERE id = $1", [id])).rows[0];
 }
+
+/** Same, but a missing match becomes a 404 reply. */
+export async function requireMatch(db: Db, id: string): Promise<MatchRow> {
+  const match = await findMatch(db, id);
+  if (!match) throw matchNotFound();
+  return match;
+}
+
+export const matchNotFound = () => new HttpError(404, "match_not_found", "There is no match with this id.");
 
 /** FOR UPDATE locks the row, so only one ball can be bowled at a time. */
 export async function lockMatch(db: pg.PoolClient, id: string): Promise<MatchRow | undefined> {
@@ -80,6 +90,7 @@ export async function ballsSince(db: Db, matchId: string, since: number): Promis
 
 export async function deleteLoopsBefore(db: pg.PoolClient, matchId: string, loop: number): Promise<void> {
   await db.query("DELETE FROM balls WHERE match_id = $1 AND loop < $2", [matchId, loop]);
+  await db.query("DELETE FROM over_windows WHERE match_id = $1 AND loop < $2", [matchId, loop]);
 }
 
 function toBallEvent(row: any): BallEvent {

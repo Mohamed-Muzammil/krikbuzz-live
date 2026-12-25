@@ -4,9 +4,12 @@ import type { Auth } from "../lib/useAuth";
 import { describe, toOvers } from "../live/describe";
 import type { Ball } from "../live/liveMatch";
 import { useLiveMatch } from "../live/useLiveMatch";
+import { usePredictions } from "../live/usePredictions";
 import { ConnectionBar } from "./ConnectionBar";
 import { Feed } from "./Feed";
+import { PredictPanel } from "./PredictPanel";
 import { Scoreboard } from "./Scoreboard";
+import { Tabs } from "./Tabs";
 
 /** Screen readers hear only the big moments, not every ball. */
 function announcement(ball: Ball | undefined): string {
@@ -18,9 +21,10 @@ function announcement(ball: Ball | undefined): string {
   return ball.legal && overs.endsWith(".0") ? `End of over ${ball.over}. ${score}` : "";
 }
 
-export function MatchScreen({ match, auth }: { match: MatchSummary; auth: Auth }) {
-  const { live, status, balls, recovered } = useLiveMatch(match);
+export function MatchScreen({ match, auth, onLogIn }: { match: MatchSummary; auth: Auth; onLogIn: () => void }) {
+  const { live, status, balls, recovered, leaderboard } = useLiveMatch(match);
   const latest = balls.at(-1);
+  const predictions = usePredictions(match, auth.token, latest, leaderboard);
   const overs = toOvers(balls);
 
   return (
@@ -33,7 +37,17 @@ export function MatchScreen({ match, auth }: { match: MatchSummary; auth: Auth }
         <ConnectionBar status={status} recovered={recovered} onDrop={() => live.goOffline(10_000)} />
         {auth.user?.role === "admin" && <AdminTools matchId={match.id} token={auth.token} />}
       </div>
-      <Feed overs={overs} recovered={recovered} />
+      <Tabs
+        label="Match"
+        tabs={[
+          { id: "balls", label: "Ball by ball", content: <Feed overs={overs} recovered={recovered} /> },
+          {
+            id: "predict",
+            label: "Predict",
+            content: <PredictPanel user={auth.user} predictions={predictions} battingNow={latest?.innings} onLogIn={onLogIn} />,
+          },
+        ]}
+      />
     </div>
   );
 }

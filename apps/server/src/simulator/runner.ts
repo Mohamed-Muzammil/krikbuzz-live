@@ -5,11 +5,14 @@
 import type pg from "pg";
 import { ballsSince } from "../matches/match.repo.js";
 import { playNextBall } from "../matches/match.service.js";
+import { leaderboard } from "../predictions/prediction.repo.js";
+import { endsOver } from "../matches/over.js";
 import type { BallEvent } from "../matches/types.js";
 import type { Hub } from "../realtime/hub.js";
 
 interface Options {
   ballEveryMs?: number;
+  overs?: number; // overs per side
   followEveryMs?: number; // also how long we wait after an error
 }
 
@@ -20,6 +23,7 @@ export class MatchRunner {
   private lockConnection: pg.PoolClient | null = null;
   private readonly ballEveryMs: number;
   private readonly followEveryMs: number;
+  private readonly overs: number;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -29,6 +33,7 @@ export class MatchRunner {
   ) {
     this.ballEveryMs = options.ballEveryMs ?? 2_500;
     this.followEveryMs = options.followEveryMs ?? 500;
+    this.overs = options.overs ?? 20;
   }
 
   start(): void {
@@ -74,13 +79,28 @@ export class MatchRunner {
   async bowl(): Promise<BallEvent> {
     const ball = await playNextBall(this.pool, this.matchId);
     if (!this.hub.publish(ball)) await this.sync();
+    else if (this.isOverEnd(ball)) void this.sendLeaderboard();
     return ball;
   }
 
   /** Send any saved balls that this server hasn't sent yet. */
   private async sync(): Promise<void> {
-    for (const ball of await ballsSince(this.pool, this.matchId, this.hub.lastSeq(this.matchId))) {
-      this.hub.publish(ball);
+    const balls = await ballsSince(this.pool, this.matchId, this.hub.lastSeq(this.matchId));
+    for (const ball of balls) this.hub.publish(ball);
+    if (balls.some((ball) => this.isOverEnd(ball))) void this.sendLeaderboard();
+  }
+
+  private isOverEnd(ball: BallEvent): boolean {
+    return endsOver(ball, this.overs);
+  }
+
+  /** Points only change when an over ends, so that's the only time we work this out. */
+  private async sendLeaderboard(): Promise<void> {
+    try {
+      const rows = await leaderboard(this.pool, this.matchId);
+      this.hub.broadcast(this.matchId, { type: "leaderboard", matchId: this.matchId, leaderboard: rows });
+    } catch (error) {
+      console.error("Could not send the leaderboard:", (error as Error).message); // the match goes on
     }
   }
 

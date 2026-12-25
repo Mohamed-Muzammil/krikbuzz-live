@@ -15,8 +15,6 @@ export type Bowl = () => Promise<BallEvent>;
 
 const simulateBody = z.object({ balls: z.int("balls must be a whole number").min(1, "balls must be 1 to 6").max(6, "balls must be 1 to 6").default(1) });
 
-const matchNotFound = () => new HttpError(404, "match_not_found", "There is no match with this id.");
-
 function summary(match: repo.MatchRow) {
   const current = match.state.innings.at(-1)!;
   return {
@@ -49,7 +47,7 @@ export function matchesRouter(pool: pg.Pool, tokens: Tokens, bowlers: Map<string
   router.get("/:id/balls", async (req, res) => {
     const since = parseSeq(String(req.query.since ?? "0"));
     if (since === undefined) throw new HttpError(400, "invalid_since", "since must be a whole number, 0 or more.");
-    if (!(await repo.findMatch(pool, req.params.id))) throw matchNotFound();
+    await repo.requireMatch(pool, req.params.id);
     res.json({ balls: await repo.ballsSince(pool, req.params.id, since) });
   });
 
@@ -57,7 +55,7 @@ export function matchesRouter(pool: pg.Pool, tokens: Tokens, bowlers: Map<string
   router.post("/:id/simulate", requireUser(pool, tokens), requireAdmin, async (req, res) => {
     const { balls: count } = simulateBody.parse(req.body ?? {});
     const bowl = bowlers.get(String(req.params.id));
-    if (!bowl) throw matchNotFound();
+    if (!bowl) throw repo.matchNotFound();
     const wait = simulations.take("all");
     if (wait > 0) throw tooMany(wait);
 

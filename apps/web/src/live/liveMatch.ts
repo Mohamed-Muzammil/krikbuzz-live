@@ -2,6 +2,7 @@
 // It remembers the last seq it has seen. After a drop it reconnects with that
 // number, and the server sends everything that was missed, in order.
 import type { BallEvent } from "../../../server/src/matches/types";
+import type { LeaderboardRow } from "../../../server/src/predictions/types";
 
 export type Ball = BallEvent;
 export type Status = "connecting" | "catching-up" | "live" | "offline";
@@ -10,6 +11,7 @@ export interface Snapshot {
   status: Status;
   balls: Ball[]; // oldest first
   recovered: { from: number; to: number } | null; // the balls we got back after the last drop
+  leaderboard: LeaderboardRow[] | null; // null until the server sends one
 }
 
 interface Options {
@@ -22,7 +24,7 @@ const BALLS_KEPT = 120;
 const QUIET_LIMIT_MS = 8_000; // a ball comes every 2.5 s, so this much silence means the line is dead
 
 export class LiveMatch {
-  private snapshot: Snapshot = { status: "connecting", balls: [], recovered: null };
+  private snapshot: Snapshot = { status: "connecting", balls: [], recovered: null, leaderboard: null };
   private readonly listeners = new Set<() => void>();
   private readonly createSocket: (url: string) => WebSocket;
   private socket: WebSocket | null = null;
@@ -92,6 +94,8 @@ export class LiveMatch {
       this.connected();
     } else if (message.type === "ball") {
       this.addBall(message);
+    } else if (message.type === "leaderboard") {
+      this.update({ leaderboard: message.leaderboard });
     }
   }
 

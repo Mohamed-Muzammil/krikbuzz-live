@@ -6,6 +6,7 @@ import { securityHeaders, website } from "./http/website.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { type Bowl, matchesRouter } from "./routes/matches.js";
+import { predictionsRouter } from "./routes/predictions.js";
 
 export interface AppDeps {
   pool: pg.Pool;
@@ -25,6 +26,7 @@ export function createApp({ pool, tokens, bowlers = new Map() }: AppDeps) {
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter(pool, tokens));
   app.use("/api/matches", matchesRouter(pool, tokens, bowlers));
+  app.use("/api/matches", predictionsRouter(pool, tokens));
 
   app.use(website());
 

@@ -27,7 +27,7 @@ export function ConnectionBar({ status, recovered, onDrop }: Props) {
         )}
       </p>
       <button type="button" className="button" onClick={onDrop} disabled={status !== "live"}>
-        Lose my network for 10 s
+        Lose network for 10 s
       </button>
     </section>
   );

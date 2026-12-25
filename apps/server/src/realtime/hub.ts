@@ -85,6 +85,14 @@ export class Hub {
     room.fans.add(fan);
   }
 
+  /** Send something that isn't a ball, such as the leaderboard. Not kept for replay. */
+  broadcast(matchId: string, message: object): void {
+    const room = this.rooms.get(matchId);
+    if (!room) return;
+    const text = JSON.stringify(message);
+    for (const fan of room.fans) this.send(room, fan, text);
+  }
+
   leave(matchId: string, fan: FanSocket): void {
     this.rooms.get(matchId)?.fans.delete(fan);
   }
