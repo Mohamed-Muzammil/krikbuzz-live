@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type MatchSummary } from "../lib/api";
 import type { Auth } from "../lib/useAuth";
 import { describe, toOvers } from "../live/describe";
 import type { Ball } from "../live/liveMatch";
+import type { LeaderboardRow } from "../live/usePredictions";
 import { useLiveMatch } from "../live/useLiveMatch";
 import { usePredictions } from "../live/usePredictions";
+import { AwardPopup } from "./AwardPopup";
 import { ConnectionBar } from "./ConnectionBar";
 import { Feed } from "./Feed";
-import { PredictPanel } from "./PredictPanel";
+import { label, PredictPanel, whichInnings } from "./PredictPanel";
 import { Scoreboard } from "./Scoreboard";
 import { Tabs } from "./Tabs";
 
@@ -21,11 +23,28 @@ function announcement(ball: Ball | undefined): string {
   return ball.legal && overs.endsWith(".0") ? `End of over ${ball.over}. ${score}` : "";
 }
 
-export function MatchScreen({ match, auth, onLogIn }: { match: MatchSummary; auth: Auth; onLogIn: () => void }) {
+interface Props {
+  match: MatchSummary;
+  auth: Auth;
+  onLogIn: () => void;
+  onStanding: (row: LeaderboardRow | undefined) => void; // our own row on the leaderboard
+}
+
+export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
+  const [tab, setTab] = useState("balls");
   const { live, status, balls, recovered, leaderboard } = useLiveMatch(match);
   const latest = balls.at(-1);
   const predictions = usePredictions(match, auth.token, latest, leaderboard);
   const overs = toOvers(balls);
+  const { next, guess } = predictions;
+
+  const standing = predictions.board?.find((row) => row.userId === auth.user?.id);
+  useEffect(() => onStanding(standing), [standing, onStanding]);
+
+  function goToPredict() {
+    setTab("predict");
+    document.getElementById("tab-predict")?.focus();
+  }
 
   return (
     <div className="match">
@@ -39,8 +58,35 @@ export function MatchScreen({ match, auth, onLogIn }: { match: MatchSummary; aut
       </div>
       <Tabs
         label="Match"
+        open={tab}
+        onOpen={setTab}
         tabs={[
-          { id: "balls", label: "Ball by ball", content: <Feed overs={overs} recovered={recovered} /> },
+          {
+            id: "balls",
+            label: "Ball by ball",
+            content: (
+              <>
+                {next && (
+                  <div className="reminder">
+                    {guess ? (
+                      <p>
+                        Over {next.over}: you guessed {label(guess.bucket)}
+                      </p>
+                    ) : (
+                      <button type="button" onClick={goToPredict}>
+                        <span>
+                          Over {next.over}
+                          {whichInnings(next, latest?.innings)} is open
+                        </span>
+                        <b>Guess the runs</b>
+                      </button>
+                    )}
+                  </div>
+                )}
+                <Feed overs={overs} recovered={recovered} />
+              </>
+            ),
+          },
           {
             id: "predict",
             label: "Predict",
@@ -48,6 +94,7 @@ export function MatchScreen({ match, auth, onLogIn }: { match: MatchSummary; aut
           },
         ]}
       />
+      <AwardPopup award={predictions.award} onDone={predictions.clearAward} />
     </div>
   );
 }

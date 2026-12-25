@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { DEMO_SEED, generateScript, playScript } from "./script.js";
 
 describe("match script", () => {
@@ -19,10 +19,15 @@ describe("match script", () => {
   });
 
   // Check the rules hold for lots of different matches, not just one.
-  it("the numbers always add up, across 300 random matches", () => {
-    for (let seed = 1; seed <= 300; seed++) {
-      const { deliveries, final } = playScript(generateScript(seed));
+  // Playing them takes a few seconds, so both tests below share the same 300.
+  let matches: ReturnType<typeof playScript>[] = [];
+  beforeAll(() => {
+    matches = Array.from({ length: 300 }, (_, i) => playScript(generateScript(i + 1)));
+  }, 60_000);
 
+  it("the numbers always add up, across 300 random matches", { timeout: 30_000 }, () => {
+    expect(matches).toHaveLength(300);
+    for (const { deliveries, final } of matches) {
       for (const inn of final.innings) {
         const batterRuns = inn.batters.reduce((sum, b) => sum + b.runs, 0);
         expect(batterRuns + inn.extras).toBe(inn.runs);
@@ -47,8 +52,8 @@ describe("match script", () => {
   it("feels like a real T20 on average", () => {
     let runs = 0;
     let balls = 0;
-    for (let seed = 1; seed <= 300; seed++) {
-      const first = playScript(generateScript(seed)).final.innings[0]!;
+    for (const { final } of matches) {
+      const first = final.innings[0]!;
       runs += first.runs;
       balls += first.legalBalls;
     }

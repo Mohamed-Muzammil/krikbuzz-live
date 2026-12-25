@@ -1,5 +1,5 @@
 import type { MatchSummary } from "../lib/api";
-import { mark, type Over, tone } from "../live/describe";
+import { mark, type Over, type Tone, tone } from "../live/describe";
 import type { Ball } from "../live/liveMatch";
 
 /** One number, shown on hanging tiles like an old scoreboard. A tile drops in when its digit changes. */
@@ -14,6 +14,8 @@ function Tiles({ value }: { value: string }) {
     </span>
   );
 }
+
+const MOMENTS: Partial<Record<Tone, string>> = { wicket: "Out!", four: "Four", six: "Six" };
 
 function ballsBowled(overs: string): number {
   const [full, extra] = overs.split(".").map(Number);
@@ -41,10 +43,17 @@ export function Scoreboard({ match, ball, over }: { match: MatchSummary; ball: B
 
   const score = ball.scoreAfter;
   const note = chase(ball, match.overs);
+  const kind = tone(ball);
   return (
     <section className="board" aria-label="Score">
       <p className="fixture">{match.teams.join(" v ")}</p>
       <h2>{ball.battingTeam}</h2>
+      {/* Covers only the team names for a second, never the score. */}
+      {MOMENTS[kind] && (
+        <p key={ball.seq} className={`moment ${kind}`} aria-hidden="true">
+          {MOMENTS[kind]}
+        </p>
+      )}
       <p className="total">
         <span className="sr-only">
           {score.runs} for {score.wickets}

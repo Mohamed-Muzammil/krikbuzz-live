@@ -3,12 +3,15 @@ import { AuthDialog } from "./components/AuthDialog";
 import { MatchScreen } from "./components/MatchScreen";
 import { api, type MatchSummary } from "./lib/api";
 import { useAuth } from "./lib/useAuth";
+import { ordinal } from "./live/awards";
+import type { LeaderboardRow } from "./live/usePredictions";
 
 export function App() {
   const auth = useAuth();
   const [match, setMatch] = useState<MatchSummary | null | undefined>(undefined); // undefined: still loading
   const [error, setError] = useState("");
   const [showAuth, setShowAuth] = useState(false);
+  const [standing, setStanding] = useState<LeaderboardRow | undefined>(undefined);
 
   const load = useCallback(() => {
     setError("");
@@ -30,6 +33,11 @@ export function App() {
             <span className="account-name">
               {auth.user.name}
               {auth.user.role === "admin" && <em> (admin)</em>}
+              {standing && (
+                <small>
+                  {standing.points} points, {ordinal(standing.rank)}
+                </small>
+              )}
             </span>
             <button type="button" className="button quiet" onClick={auth.logOut}>
               Log out
@@ -62,7 +70,7 @@ export function App() {
             </button>
           </div>
         ) : (
-          <MatchScreen match={match} auth={auth} onLogIn={() => setShowAuth(true)} />
+          <MatchScreen match={match} auth={auth} onLogIn={() => setShowAuth(true)} onStanding={setStanding} />
         )}
       </main>
 

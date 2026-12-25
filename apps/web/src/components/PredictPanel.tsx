@@ -1,17 +1,24 @@
 import type { User } from "../lib/api";
-import { type Bucket, order, type Prediction, type usePredictions } from "../live/usePredictions";
+import { order } from "../live/awards";
+import type { Bucket, Prediction, usePredictions } from "../live/usePredictions";
 
 const CHOICES: { bucket: Bucket; label: string }[] = [
   { bucket: "0-5", label: "0 to 5" },
   { bucket: "6-10", label: "6 to 10" },
   { bucket: "11+", label: "11 or more" },
 ];
-const label = (bucket: Bucket) => CHOICES.find((c) => c.bucket === bucket)!.label;
+export const label = (bucket: Bucket) => CHOICES.find((c) => c.bucket === bucket)!.label;
 
 function outcome(p: Prediction, next: Props["predictions"]["next"]): string {
   if (p.status === "void") return "Not bowled";
   if (p.points === null) return next && order(p) < order(next) ? "Being bowled" : "Waiting to start";
   return `${p.runs === null ? "" : `Went for ${p.runs}, `}${p.points} points`;
+}
+
+/** "", or which innings the over belongs to when it isn't the current one. */
+export function whichInnings(next: Props["predictions"]["next"], battingNow: number | undefined): string {
+  if (!next || next.innings === battingNow) return "";
+  return next.innings === 1 ? " of the next match" : " of the second innings";
 }
 
 interface Props {
@@ -23,7 +30,7 @@ interface Props {
 
 export function PredictPanel({ user, predictions, battingNow, onLogIn }: Props) {
   const { next, guess, mine, board, error, saving, predict } = predictions;
-  const place = next && next.innings !== battingNow ? (next.innings === 1 ? " of the next match" : " of the second innings") : "";
+  const place = whichInnings(next, battingNow);
 
   return (
     <div className="predict">

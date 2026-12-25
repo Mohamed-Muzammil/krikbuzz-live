@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { endsOver, nextOver, type OverId } from "../../../server/src/matches/over";
 import type { Bucket } from "../../../server/src/predictions/scoring";
 import type { LeaderboardRow, Prediction } from "../../../server/src/predictions/types";
 import { api, type MatchSummary } from "../lib/api";
+import { type Award, newAward, order } from "./awards";
 import type { Ball } from "./liveMatch";
 
 export type { Bucket, LeaderboardRow, Prediction };
-
-/** One number per over, so overs can be compared: bigger means later. */
-export const order = (o: OverId) => o.loop * 10_000 + o.innings * 100 + o.over;
 
 /** Has this over finished, as far as we know? Then the server has the points ready. */
 function isOver(guess: OverId, latest: Ball, overs: number): boolean {
@@ -21,11 +19,24 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
   const [firstBoard, setFirstBoard] = useState<LeaderboardRow[] | null>(null);
   const [problem, setProblem] = useState<{ over: number; text: string } | null>(null);
   const [saving, setSaving] = useState<Bucket | null>(null);
+  const [award, setAward] = useState<Award | null>(null);
+  const clearAward = useCallback(() => setAward(null), []);
+  const known = useRef<Prediction[] | null>(null); // our guesses as we last saw them
+  const currentToken = useRef(token);
+  currentToken.current = token;
   const path = `/matches/${encodeURIComponent(match.id)}`;
 
   const refresh = useCallback(async () => {
-    if (!token) return setMine([]);
+    if (!token) {
+      known.current = null;
+      setAward(null);
+      return setMine([]);
+    }
     const { predictions } = await api<{ predictions: Prediction[] }>(`${path}/predictions`, { token });
+    if (currentToken.current !== token) return; // logged out while we were waiting
+    const news = known.current && newAward(known.current, predictions);
+    if (news) setAward(news);
+    known.current = predictions;
     setMine(predictions);
   }, [path, token]);
 
@@ -65,5 +76,5 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
     setSaving(null);
   }
 
-  return { next, guess, mine, board: liveBoard ?? firstBoard, error, saving, predict };
+  return { next, guess, mine, board: liveBoard ?? firstBoard, error, saving, predict, award, clearAward };
 }
