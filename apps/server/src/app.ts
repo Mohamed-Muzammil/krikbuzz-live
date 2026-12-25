@@ -2,6 +2,7 @@ import express from "express";
 import type pg from "pg";
 import type { Tokens } from "./auth/tokens.js";
 import { handleError } from "./http/errors.js";
+import { securityHeaders, website } from "./http/website.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { type Bowl, matchesRouter } from "./routes/matches.js";
@@ -18,11 +19,14 @@ export function createApp({ pool, tokens, bowlers = new Map() }: AppDeps) {
 
   app.disable("x-powered-by"); // don't advertise the framework
   app.set("trust proxy", 1); // our reverse proxy tells us the caller's real address
+  app.use(securityHeaders);
   app.use(express.json({ limit: "10kb" })); // small bodies only
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter(pool, tokens));
   app.use("/api/matches", matchesRouter(pool, tokens, bowlers));
+
+  app.use(website());
 
   // Anything we don't handle gets a clear JSON 404.
   app.use((_req, res) => {

@@ -7,10 +7,11 @@ WORKDIR /app
 # If only source code changes, this layer is reused and npm ci is skipped.
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
 RUN npm ci
 
-COPY apps/server apps/server
-RUN npm run build --workspace @krikbuzz/server
+COPY apps apps
+RUN npm run build
 
 # ---------- Stage 2: run ----------
 # Small final image: production packages + the compiled JS only.
@@ -20,12 +21,14 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev --workspace @krikbuzz/server && npm cache clean --force
 
 # Argon2 is compiled code. Fail the build here if it can't load, instead of after a deploy.
 RUN node -e "import('@node-rs/argon2').then((a) => a.hash('test'))"
 
 COPY --from=build /app/apps/server/dist apps/server/dist
+COPY --from=build /app/apps/web/dist apps/web/dist
 
 # Don't run as root inside the container.
 USER node
