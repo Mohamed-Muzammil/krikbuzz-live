@@ -2,10 +2,10 @@
 
 The choices I've made so far, and why. I add to this as I go.
 
-## 1. The match: a seeded script that loops
-**Decision:** the `demo` match is generated once from a fixed seed, saved as a script, and replayed ball by ball, looping forever.
+## 1. The match: three seeded scripts that take turns
+**Decision:** the `demo` match plays three scripts one after another, forever. Each script is made from a fixed seed, and I picked the three from 3,000 because they are fun to watch: a last-ball win, a high-scoring game and a 1-run win. The current seed is saved with the score, so a restart carries on with the same match.
 **Why:** a seed gives the same match every time. I know the correct score at every point, so I can test against it and reproduce bugs. Commentary can be written once per ball and reused on every loop, which keeps AI use inside free limits.
-**Trade-off:** fans see the same match each loop. Outcomes are weighted (dots and singles common, fives rare) so it still feels real.
+**Trade-off:** the same match comes back after about 30 minutes. A new match every time would avoid that, but then commentary would have to be written all day and could run out of free AI use. Outcomes are weighted (dots and singles common, fives rare) so it still feels real.
 
 ## 2. One ball counter for the whole match
 **Decision:** every delivery gets a `seq` number: 1, 2, 3 … It never resets, not per over, not when the match loops, not after a restart.
@@ -50,4 +50,4 @@ The choices I've made so far, and why. I add to this as I go.
 ## 12. Predictions that can't be cheated
 **Decision:** each over has a row in the database that says if it's open. The first ball of the over locks that row in the same transaction that saves the ball, and a guess is only saved while the row is open. The primary key allows one guess per fan per over. Points are given in the same transaction as the over's last ball. If an innings ends early, overs that were never bowled give no points.
 **Why:** checking the time or the score in normal code leaves a tiny gap where a late guess could slip in. The database closes that gap.
-**Known limit:** the demo match repeats the same script, so someone who watched a full match could remember the overs. A real match wouldn't have this problem.
+**Known limit:** the three demo matches repeat about every 30 minutes, so someone who watched them all could remember the overs. A real match wouldn't have this problem.

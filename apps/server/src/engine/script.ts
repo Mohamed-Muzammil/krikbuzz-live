@@ -1,12 +1,24 @@
-// Makes the pretend match: a list of ball outcomes, made once from a seed.
-// The server will replay this list in a loop, so every fan sees the same match.
+// Makes the pretend matches: each one is a list of ball outcomes, made once from a seed.
+// The server plays them one after another, forever, so every fan sees the same match.
 
 import { applyBall, newMatch } from "./engine.js";
 import { createRandom, pickWeighted, type Weighted } from "./random.js";
 import { DEMO_TEAMS } from "./teams.js";
 import type { Delivery, MatchState, Outcome, Team, WicketKind } from "./types.js";
 
-export const DEMO_SEED = 2026;
+/** The three demo matches, picked from 3,000 because they are fun to watch. */
+export const DEMO_SEEDS = [
+  1042, // 167/7 v 168/7, won off the very last ball
+  2751, // 189/6 v 184/3, lots of sixes
+  2268, // 140 all out v 139/9, won by 1 run
+] as const;
+export const DEMO_SEED = DEMO_SEEDS[0];
+
+/** Which match comes after this one. A seed that isn't in the list goes to the first match. */
+export function nextSeed(seed: number): number {
+  const index = (DEMO_SEEDS as readonly number[]).indexOf(seed);
+  return DEMO_SEEDS[(index + 1) % DEMO_SEEDS.length]!;
+}
 
 const ball = (runsBatter: number, extra: Outcome["extra"] = null, extraRuns = 0): Outcome => ({
   runsBatter,

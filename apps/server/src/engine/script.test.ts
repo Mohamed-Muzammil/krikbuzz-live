@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { DEMO_SEED, generateScript, playScript } from "./script.js";
+import { DEMO_SEED, DEMO_SEEDS, generateScript, nextSeed, playScript } from "./script.js";
 
 describe("match script", () => {
   it("the same seed always gives the same match", () => {
@@ -10,12 +10,22 @@ describe("match script", () => {
     expect(generateScript(1)).not.toEqual(generateScript(2));
   });
 
-  it("the demo match plays to a finish exactly on its last ball", () => {
-    const script = generateScript(DEMO_SEED);
-    const { final } = playScript(script);
-    expect(final.finished).toBe(true);
-    expect(final.innings).toHaveLength(2);
-    expect(final.result).toMatch(/won by|tied/);
+  it("the three demo matches are the ones we picked", () => {
+    const played = DEMO_SEEDS.map((seed) => {
+      const { final } = playScript(generateScript(seed));
+      return [...final.innings.map((i) => `${i.runs}/${i.wickets}`), final.result];
+    });
+    expect(played).toEqual([
+      ["167/7", "168/7", "Valley Vipers won by 3 wickets"],
+      ["189/6", "184/3", "Harbour Hawks won by 5 runs"],
+      ["140/10", "139/9", "Harbour Hawks won by 1 run"],
+    ]);
+  });
+
+  it("goes through the matches in order, then starts again", () => {
+    const [a, b, c] = DEMO_SEEDS;
+    expect([a, b, c].map(nextSeed)).toEqual([b, c, a]);
+    expect(nextSeed(2026)).toBe(a); // a match from before we had three
   });
 
   // Check the rules hold for lots of different matches, not just one.

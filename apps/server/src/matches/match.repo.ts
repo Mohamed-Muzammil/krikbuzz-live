@@ -46,12 +46,13 @@ export async function lockMatch(db: pg.PoolClient, id: string): Promise<MatchRow
 }
 
 export async function saveProgress(db: pg.PoolClient, match: MatchRow): Promise<void> {
-  await db.query("UPDATE matches SET loop = $2, script_position = $3, last_seq = $4, state = $5 WHERE id = $1", [
+  await db.query("UPDATE matches SET loop = $2, script_position = $3, last_seq = $4, state = $5, seed = $6 WHERE id = $1", [
     match.id,
     match.loop,
     match.script_position,
     match.last_seq,
     JSON.stringify(match.state),
+    match.seed, // so a restart carries on with the same match
   ]);
 }
 

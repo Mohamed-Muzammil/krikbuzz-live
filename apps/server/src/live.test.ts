@@ -11,7 +11,7 @@ import { Tokens } from "./auth/tokens.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { newMatch } from "./engine/engine.js";
-import { DEMO_SEED, generateScript, playScript } from "./engine/script.js";
+import { DEMO_SEED, DEMO_SEEDS, generateScript, playScript } from "./engine/script.js";
 import { DEMO_TEAMS } from "./engine/teams.js";
 import { ballsSince, createMatchIfMissing, findMatch } from "./matches/match.repo.js";
 import { LOOPS_KEPT, playNextBall } from "./matches/match.service.js";
@@ -34,9 +34,9 @@ describe.skipIf(!url)("live feed with a real database", () => {
   });
   afterAll(() => pool.end());
 
-  async function createMatch(overs = 1): Promise<string> {
+  async function createMatch(overs = 1, seed: number = DEMO_SEED): Promise<string> {
     const id = `test-${randomUUID()}`;
-    await createMatchIfMissing(pool, id, DEMO_SEED, newMatch(DEMO_TEAMS, overs));
+    await createMatchIfMissing(pool, id, seed, newMatch(DEMO_TEAMS, overs));
     return id;
   }
 
@@ -72,10 +72,24 @@ describe.skipIf(!url)("live feed with a real database", () => {
     expect(balls.at(-1)).toMatchObject({ loop: 2, innings: 1, over: 1, delivery: 1 }); // seq kept going
   });
 
+  it("finishes the match it is on, then plays the three demo matches in turn", async () => {
+    const order = [2026, ...DEMO_SEEDS, DEMO_SEED]; // 2026: the old match, still going when this version starts
+    const id = await createMatch(1, order[0]);
+    for (const [i, seed] of order.entries()) {
+      const script = generateScript(seed, 1);
+      const expected = playScript(script, 1).deliveries.map((d) => [d.runsBatter, d.extraRuns, d.batter, d.bowler]);
+      const played = [];
+      for (const _ of script) played.push(await playNextBall(pool, id));
+      expect(played.map((b) => [b.runsBatter, b.extraRuns, b.batter, b.bowler])).toEqual(expected);
+      expect(new Set(played.map((b) => b.loop))).toEqual(new Set([i + 1]));
+      expect(played.at(-1)!.scoreAfter.result).not.toBeNull();
+    }
+  });
+
   it("keeps only the last few loops", async () => {
     const id = await createMatch();
-    const total = generateScript(DEMO_SEED, 1).length * (LOOPS_KEPT + 1) + 1;
-    for (let i = 0; i < total; i++) await playNextBall(pool, id);
+    let ball = await playNextBall(pool, id);
+    while (ball.loop < LOOPS_KEPT + 2) ball = await playNextBall(pool, id);
     const loops = new Set((await ballsSince(pool, id, 0)).map((b) => b.loop));
     expect([...loops]).toEqual([3, 4, 5]);
   });

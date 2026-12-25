@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { inTransaction } from "../db/pool.js";
 import { applyBall, newMatch, runRate } from "../engine/engine.js";
-import { generateScript } from "../engine/script.js";
+import { generateScript, nextSeed } from "../engine/script.js";
 import type { Outcome } from "../engine/types.js";
 import * as predictions from "../predictions/prediction.repo.js";
 import * as repo from "./match.repo.js";
@@ -32,11 +32,13 @@ export async function playNextBall(pool: pg.Pool, matchId: string): Promise<Ball
   return inTransaction(pool, async (db) => {
     const match = await repo.lockMatch(db, matchId);
     if (!match) throw new Error(`match ${matchId} does not exist`);
-    const script = scriptFor(match);
+    let script = scriptFor(match);
 
-    // Match over? Start it again from ball one. seq keeps counting up.
+    // Match over? Start the next one from ball one. seq keeps counting up.
     if (match.state.finished || match.script_position >= script.length) {
       match.loop += 1;
+      match.seed = nextSeed(match.seed);
+      script = scriptFor(match);
       match.script_position = 0;
       match.state = newMatch(match.state.teams, match.overs);
       await repo.deleteLoopsBefore(db, matchId, match.loop - LOOPS_KEPT + 1);
