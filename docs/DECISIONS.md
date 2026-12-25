@@ -35,6 +35,14 @@ The choices I've made so far, and why. I add to this as I go.
 **Decision:** start with one server. For two or more (G1), share each new ball through Redis pub/sub.
 **Why:** saving a ball is cheap (one every few seconds); sending it to every fan is the expensive part. Redis pub/sub doesn't keep messages, but the database does, so a server that sees a gap can fetch the missing balls. Kafka would only make sense at a much bigger scale.
 
-## Still to decide
-- Exact tech stack
-- Match length (planned: 20 overs per side)
+## 9. Stack
+**Decision:** TypeScript everywhere. Node with Express for the API, the `ws` library for WebSockets, Postgres on Supabase with plain SQL, React with Vite for the website. 20 overs per side.
+**Why:** plain SQL keeps the locking visible, and `ws` is small enough that I can explain every step of the live feed.
+
+## 10. Sending balls live
+**Decision:** each ball is saved in one transaction first, and only then sent to fans. The server keeps the last 1,000 balls in memory. When a fan connects with their last `seq`, they get the missed balls and join the live list in one step with nothing in between.
+**Why:** fans never see a ball that wasn't saved, and no ball can slip in between the replay and the live feed.
+
+## 11. Only one server bowls
+**Decision:** the server that bowls holds a Postgres advisory lock. A second server follows by reading new balls from the database, and takes over if the first one stops.
+**Why:** during a deploy the old and new versions can run together for a moment, and the match must not run twice as fast or stop.

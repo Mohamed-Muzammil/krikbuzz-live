@@ -1,0 +1,119 @@
+// Keeps a match moving: one ball every 2.5 seconds, forever.
+//
+// Two servers may be running for a moment (during a deploy). A database lock makes
+// sure only one of them bowls. The other just follows, and takes over if the first stops.
+import type pg from "pg";
+import { ballsSince } from "../matches/match.repo.js";
+import { playNextBall } from "../matches/match.service.js";
+import type { Hub } from "../realtime/hub.js";
+
+interface Options {
+  ballEveryMs?: number;
+  followEveryMs?: number; // also how long we wait after an error
+}
+
+export class MatchRunner {
+  private stopped = false;
+  private wake: () => void = () => {};
+  private done: Promise<void> = Promise.resolve();
+  private lockConnection: pg.PoolClient | null = null;
+  private readonly ballEveryMs: number;
+  private readonly followEveryMs: number;
+
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly hub: Hub,
+    private readonly matchId: string,
+    options: Options = {},
+  ) {
+    this.ballEveryMs = options.ballEveryMs ?? 2_500;
+    this.followEveryMs = options.followEveryMs ?? 500;
+  }
+
+  start(): void {
+    this.done = this.run();
+  }
+
+  /** Finish the current ball, then give up the lock. */
+  async stop(): Promise<void> {
+    this.stopped = true;
+    this.wake();
+    await this.done;
+    this.dropLock();
+  }
+
+  get isBowling(): boolean {
+    return this.lockConnection !== null;
+  }
+
+  private async run(): Promise<void> {
+    let nextBallAt = Date.now();
+    while (!this.stopped) {
+      try {
+        if (!this.isBowling && !(await this.tryLock())) {
+          await this.sync();
+          await this.sleep(this.followEveryMs);
+          nextBallAt = Date.now();
+          continue;
+        }
+
+        await this.bowl();
+
+        // Count from the planned time, not from now, so small delays don't add up.
+        nextBallAt = Math.max(nextBallAt + this.ballEveryMs, Date.now());
+        await this.sleep(nextBallAt - Date.now());
+      } catch (error) {
+        console.error("Could not bowl the next ball, trying again:", (error as Error).message);
+        await this.sleep(this.followEveryMs);
+      }
+    }
+  }
+
+  /** Save one ball, then send it to fans. */
+  async bowl(): Promise<void> {
+    const ball = await playNextBall(this.pool, this.matchId);
+    if (!this.hub.publish(ball)) await this.sync();
+  }
+
+  /** Send any saved balls that this server hasn't sent yet. */
+  private async sync(): Promise<void> {
+    for (const ball of await ballsSince(this.pool, this.matchId, this.hub.lastSeq(this.matchId))) {
+      this.hub.publish(ball);
+    }
+  }
+
+  private async tryLock(): Promise<boolean> {
+    const db = await this.pool.connect();
+    try {
+      const { rows } = await db.query("SELECT pg_try_advisory_lock(hashtext($1)) AS ok", [`krikbuzz:runner:${this.matchId}`]);
+      if (!rows[0].ok) {
+        db.release();
+        return false;
+      }
+    } catch (error) {
+      db.release(true);
+      throw error;
+    }
+    // The lock lives as long as this connection. If it drops, we stop bowling and try again.
+    db.on("error", () => this.dropLock());
+    this.lockConnection = db;
+    console.log(`This server is now bowling match ${this.matchId}`);
+    return true;
+  }
+
+  private dropLock(): void {
+    this.lockConnection?.release(true); // closing the connection frees the lock
+    this.lockConnection = null;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    if (this.stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      this.wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+}

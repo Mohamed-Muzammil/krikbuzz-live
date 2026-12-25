@@ -9,6 +9,16 @@ jobs:
   # 1) Every push: check types, run tests, make sure it builds.
   check:
     runs-on: ubuntu-latest
+    # A throwaway Postgres, only for the tests.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

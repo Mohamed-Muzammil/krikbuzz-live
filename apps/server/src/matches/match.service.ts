@@ -1,0 +1,68 @@
+import type pg from "pg";
+import { inTransaction } from "../db/pool.js";
+import { applyBall, newMatch, runRate } from "../engine/engine.js";
+import { generateScript } from "../engine/script.js";
+import type { Outcome } from "../engine/types.js";
+import * as repo from "./match.repo.js";
+import type { BallEvent } from "./types.js";
+
+export const LOOPS_KEPT = 3; // about 750 balls, or half an hour of play
+
+const scripts = new Map<string, Outcome[]>();
+
+/** The script is always the same for a seed, so make it once and remember it. */
+function scriptFor(match: repo.MatchRow): Outcome[] {
+  const key = `${match.seed}:${match.overs}`;
+  let script = scripts.get(key);
+  if (!script) {
+    script = generateScript(match.seed, match.overs, match.state.teams);
+    scripts.set(key, script);
+  }
+  return script;
+}
+
+/**
+ * Bowl the next ball and save it. Everything happens in one transaction, so the
+ * score, the ball and its seq can never disagree. The caller sends the ball to
+ * fans only after this returns, so fans never see a ball that wasn't saved.
+ */
+export async function playNextBall(pool: pg.Pool, matchId: string): Promise<BallEvent> {
+  return inTransaction(pool, async (db) => {
+    const match = await repo.lockMatch(db, matchId);
+    if (!match) throw new Error(`match ${matchId} does not exist`);
+    const script = scriptFor(match);
+
+    // Match over? Start it again from ball one. seq keeps counting up.
+    if (match.state.finished || match.script_position >= script.length) {
+      match.loop += 1;
+      match.script_position = 0;
+      match.state = newMatch(match.state.teams, match.overs);
+      await repo.deleteLoopsBefore(db, matchId, match.loop - LOOPS_KEPT + 1);
+    }
+
+    const { state, delivery } = applyBall(match.state, script[match.script_position]!);
+    const innings = state.innings[delivery.innings - 1]!;
+    match.state = state;
+    match.script_position += 1;
+    match.last_seq += 1;
+
+    const ball: BallEvent = {
+      ...delivery,
+      type: "ball",
+      matchId,
+      seq: match.last_seq,
+      loop: match.loop,
+      battingTeam: innings.battingTeam,
+      scoreAfter: {
+        ...delivery.scoreAfter,
+        runRate: runRate(innings.runs, innings.legalBalls),
+        target: innings.target,
+        result: state.result,
+      },
+      emittedAt: new Date().toISOString(),
+    };
+    await repo.insertBall(db, ball);
+    await repo.saveProgress(db, match);
+    return ball;
+  });
+}
