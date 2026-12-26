@@ -5,6 +5,7 @@ import { currentUser, requireUser } from "../auth/middleware.js";
 import { checkPassword, hashPassword } from "../auth/passwords.js";
 import type { Tokens } from "../auth/tokens.js";
 import { createFan, findForLogin } from "../auth/user.repo.js";
+import { hasBlockedWord } from "../chat/blocked-words.js";
 import { HttpError, tooMany } from "../http/errors.js";
 import { RateLimiter } from "../http/rate-limit.js";
 
@@ -13,7 +14,12 @@ const password = z
   .string("Password is required")
   .min(8, "Password needs at least 8 characters")
   .max(128, "Password can have at most 128 characters");
-const name = z.string("Name is required").trim().min(1, "Name is required").max(50, "Name can have at most 50 characters");
+const name = z
+  .string("Name is required")
+  .trim()
+  .min(1, "Name is required")
+  .max(50, "Name can have at most 50 characters")
+  .refine((value) => !hasBlockedWord(value), "Please choose a friendlier name"); // everyone sees it in chat
 
 // Fields we don't list, such as "role", are dropped. Nobody can sign up as an admin.
 const signupBody = z.object({ email, password, name });

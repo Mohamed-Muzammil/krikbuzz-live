@@ -4,9 +4,11 @@ import type { Auth } from "../lib/useAuth";
 import { describe, toOvers } from "../live/describe";
 import type { Ball } from "../live/liveMatch";
 import type { LeaderboardRow } from "../live/usePredictions";
+import { useChat } from "../live/useChat";
 import { useLiveMatch } from "../live/useLiveMatch";
 import { usePredictions } from "../live/usePredictions";
 import { AwardPopup } from "./AwardPopup";
+import { ChatPanel } from "./ChatPanel";
 import { ConnectionBar } from "./ConnectionBar";
 import { Feed } from "./Feed";
 import { label, PredictPanel, whichInnings } from "./PredictPanel";
@@ -32,9 +34,10 @@ interface Props {
 
 export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
   const [tab, setTab] = useState("balls");
-  const { live, status, balls, recovered, leaderboard } = useLiveMatch(match);
+  const { live, status, balls, recovered, leaderboard, chat: liveChat } = useLiveMatch(match);
   const latest = balls.at(-1);
   const predictions = usePredictions(match, auth.token, latest, leaderboard);
+  const chat = useChat(match, auth.token, status, liveChat, tab === "chat");
   const overs = toOvers(balls);
   const { next, guess } = predictions;
 
@@ -91,6 +94,11 @@ export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
             id: "predict",
             label: "Predict",
             content: <PredictPanel user={auth.user} predictions={predictions} battingNow={latest?.innings} onLogIn={onLogIn} />,
+          },
+          {
+            id: "chat",
+            label: chat.unread > 0 ? `Chat (${chat.unread})` : "Chat",
+            content: <ChatPanel user={auth.user} chat={chat} isOpen={tab === "chat"} onLogIn={onLogIn} />,
           },
         ]}
       />

@@ -1,3 +1,5 @@
+import { AiGateway } from "./ai/gateway.js";
+import { cloudflare, gemini, type Provider } from "./ai/providers.js";
 import { createApp } from "./app.js";
 import { hashPassword } from "./auth/passwords.js";
 import { Tokens } from "./auth/tokens.js";
@@ -18,12 +20,21 @@ const DEMO_MATCH = "demo";
 const config = loadConfig();
 const pool = createPool(config.databaseUrl, config.databaseCaCert);
 const hub = new Hub();
+
+// Tried in this order.
+const providers: Provider[] = [];
+if (config.cloudflare) providers.push(cloudflare(config.cloudflare.accountId, config.cloudflare.token));
+if (config.geminiKey) providers.push(gemini(config.geminiKey));
+const ai = new AiGateway(providers);
+
 const runner = new MatchRunner(pool, hub, DEMO_MATCH);
 
 const app = createApp({
   pool,
   tokens: new Tokens(config.jwtSecret),
   bowlers: new Map([[DEMO_MATCH, () => runner.bowl()]]),
+  ai,
+  broadcast: (matchId, message) => hub.broadcast(matchId, message),
 });
 const server = app.listen(config.port, () => {
   console.log(`Krikbuzz server listening on port ${config.port}`);
@@ -49,6 +60,7 @@ async function startMatch(): Promise<void> {
   }
 }
 void startMatch();
+void ai.check();
 
 // Docker sends SIGTERM when stopping the container: finish the current ball, then exit.
 async function shutdown() {

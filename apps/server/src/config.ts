@@ -6,6 +6,8 @@ export interface Config {
   databaseCaCert: string | undefined;
   jwtSecret: string;
   admin: { email: string; password: string } | undefined;
+  cloudflare: { accountId: string; token: string } | undefined;
+  geminiKey: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -22,5 +24,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       env.ADMIN_EMAIL && env.ADMIN_PASSWORD
         ? { email: env.ADMIN_EMAIL.trim().toLowerCase(), password: env.ADMIN_PASSWORD }
         : undefined,
+    // AI is optional. Without keys the app still works, with simpler answers.
+    cloudflare:
+      env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN
+        ? { accountId: env.CLOUDFLARE_ACCOUNT_ID.trim(), token: env.CLOUDFLARE_API_TOKEN.trim() }
+        : undefined,
+    geminiKey: env.GEMINI_API_KEY?.trim() || undefined,
   };
 }

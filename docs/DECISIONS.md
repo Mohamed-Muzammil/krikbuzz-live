@@ -51,3 +51,12 @@ The choices I've made so far, and why. I add to this as I go.
 **Decision:** each over has a row in the database that says if it's open. The first ball of the over locks that row in the same transaction that saves the ball, and a guess is only saved while the row is open. The primary key allows one guess per fan per over. Points are given in the same transaction as the over's last ball. If an innings ends early, overs that were never bowled give no points.
 **Why:** checking the time or the score in normal code leaves a tiny gap where a late guess could slip in. The database closes that gap.
 **Known limit:** the three demo matches repeat about every 30 minutes, so someone who watched them all could remember the overs. A real match wouldn't have this problem.
+
+## 13. AI goes through one gateway, and is always optional
+**Decision:** all AI calls go through one small gateway. It tries Cloudflare Workers AI (Gemma 4) first and Gemini Flash-Lite second, both on free plans. Each call has a short time limit. A service that is busy, out of free use or has a wrong key gets a rest, so we don't wait for it again and again. When the server starts, it tries each service once and logs whether it works.
+**Why:** free services have limits and bad days. A match must go on without them, so every feature has an answer for "no AI right now".
+
+## 14. Chat moderation: word list first, then AI
+**Decision:** a message first goes through a short word list, which is instant and also catches "f u c k" and "b1tch". If that finds nothing, AI looks at it, because abuse doesn't always use bad words and fans write in many languages. Blocked messages get a 422 and are never saved. The limit of 5 messages per 10 seconds is counted before the AI check, so many messages sent at once can't slip past it.
+**If no AI answers within 2.5 seconds:** the word list alone decides and the message is saved as `words_only`. I chose this over closing the chat. The cost is that hidden insults can get through for that time.
+**Known limit:** the message limit is kept in memory, so with two servers it would have to move to Redis.

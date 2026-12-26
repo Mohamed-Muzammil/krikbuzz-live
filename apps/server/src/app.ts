@@ -1,9 +1,12 @@
 import express from "express";
 import type pg from "pg";
+import { AiGateway } from "./ai/gateway.js";
 import type { Tokens } from "./auth/tokens.js";
+import { createModerator } from "./chat/moderation.js";
 import { handleError } from "./http/errors.js";
 import { securityHeaders, website } from "./http/website.js";
 import { authRouter } from "./routes/auth.js";
+import { type Broadcast, chatRouter } from "./routes/chat.js";
 import { healthRouter } from "./routes/health.js";
 import { type Bowl, matchesRouter } from "./routes/matches.js";
 import { predictionsRouter } from "./routes/predictions.js";
@@ -12,10 +15,12 @@ export interface AppDeps {
   pool: pg.Pool;
   tokens: Tokens;
   bowlers?: Map<string, Bowl>;
+  ai?: AiGateway;
+  broadcast?: Broadcast; // sends a message to every fan of a match
 }
 
 // Builds the app without starting it, so tests can call it directly.
-export function createApp({ pool, tokens, bowlers = new Map() }: AppDeps) {
+export function createApp({ pool, tokens, bowlers = new Map(), ai = new AiGateway([]), broadcast = () => {} }: AppDeps) {
   const app = express();
 
   app.disable("x-powered-by"); // don't advertise the framework
@@ -27,6 +32,7 @@ export function createApp({ pool, tokens, bowlers = new Map() }: AppDeps) {
   app.use("/api/auth", authRouter(pool, tokens));
   app.use("/api/matches", matchesRouter(pool, tokens, bowlers));
   app.use("/api/matches", predictionsRouter(pool, tokens));
+  app.use("/api/matches", chatRouter(pool, tokens, createModerator(ai), broadcast));
 
   app.use(website());
 
