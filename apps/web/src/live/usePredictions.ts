@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { endsOver, nextOver, type OverId } from "../../../server/src/matches/over";
 import type { Bucket } from "../../../server/src/predictions/scoring";
 import type { LeaderboardRow, Prediction } from "../../../server/src/predictions/types";
-import { api, type MatchSummary } from "../lib/api";
+import { api, ApiError, type MatchSummary } from "../lib/api";
 import { type Award, newAward, order } from "./awards";
 import type { Ball } from "./liveMatch";
 
@@ -17,7 +17,7 @@ function isOver(guess: OverId, latest: Ball, overs: number): boolean {
 export function usePredictions(match: MatchSummary, token: string | null, latest: Ball | undefined, liveBoard: LeaderboardRow[] | null) {
   const [mine, setMine] = useState<Prediction[]>([]);
   const [firstBoard, setFirstBoard] = useState<LeaderboardRow[] | null>(null);
-  const [problem, setProblem] = useState<{ over: number; text: string } | null>(null);
+  const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState<Bucket | null>(null);
   const [award, setAward] = useState<Award | null>(null);
   const clearAward = useCallback(() => setAward(null), []);
@@ -61,20 +61,26 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
   const next = latest && nextOver(latest, match.overs);
   const guess = next && mine.find((p) => order(p) === order(next));
 
-  const error = next && problem?.over === order(next) ? problem.text : ""; // only about the over on screen
+  // Keep the message for a few seconds, even when the next over is already on screen.
+  useEffect(() => {
+    if (!problem) return;
+    const timer = setTimeout(() => setProblem(""), 6_000);
+    return () => clearTimeout(timer);
+  }, [problem]);
 
   async function predict(bucket: Bucket) {
     if (!next) return;
     setSaving(bucket);
-    setProblem(null);
+    setProblem("");
     try {
       await api(`${path}/predictions`, { body: { innings: next.innings, over: next.over, bucket }, token });
     } catch (error) {
-      setProblem({ over: order(next), text: (error as Error).message });
+      const tooLate = error instanceof ApiError && error.code === "over_locked";
+      setProblem(tooLate ? `Over ${next.over} had already started, so your guess wasn't saved.` : (error as Error).message);
     }
     await refresh().catch(() => {});
     setSaving(null);
   }
 
-  return { next, guess, mine, board: liveBoard ?? firstBoard, error, saving, predict, award, clearAward };
+  return { next, guess, mine, board: liveBoard ?? firstBoard, error: problem, saving, predict, award, clearAward };
 }

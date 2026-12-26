@@ -107,7 +107,7 @@ describe.skipIf(!url)("live feed with a real database", () => {
     const app = createApp({ pool, tokens });
     const res = await request(app).get(`/api/matches/${id}/balls?since=2`);
     expect(res.body).toEqual({ balls: sent.slice(2) });
-    expect((await request(app).get("/api/matches/nope/balls")).status).toBe(404);
+    for (const wrong of ["nope", "%00"]) expect((await request(app).get(`/api/matches/${wrong}/balls`)).status).toBe(404);
     const list = (await request(app).get("/api/matches")).body;
     expect(list.find((m: any) => m.id === id)).toMatchObject({ lastSeq: 5 });
   });

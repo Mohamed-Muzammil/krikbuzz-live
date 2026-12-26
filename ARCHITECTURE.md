@@ -38,6 +38,8 @@ flowchart LR
 3. **One database transaction** saves the ball with the next `seq` number, the new score, and any prediction changes. Either all of it is saved or none of it.
 4. Only then does the hub send the ball to every fan.
 
+A guess for a later over can be saved while a ball is being saved. A guess for the over that is just starting waits for that ball, and is then refused. The match also has its own database connections, so busy visitors can't delay a ball.
+
 The commentary line was written earlier and is already in memory, so no ball ever waits for AI.
 
 ## How a fan gets missed balls
@@ -102,7 +104,7 @@ More in [docs/AI.md](docs/AI.md).
 - The admin role is checked in the database on every admin request.
 - Limits on login, chat and questions, and small request sizes.
 - Every input is checked before use, and database queries never mix in user text.
-- Secrets live only in the server's settings, never in the code.
+- Secret keys live only in the server's settings, never in the code. The test logins in the README are public on purpose.
 
 ## What breaks first at 100,000 fans?
 
@@ -126,7 +128,7 @@ The database already allows this: a lock lets only one server bowl, and a hub th
 |---|---|---|
 | One server | Simple to run and explain | Fans must reconnect during a deploy |
 | Three fixed matches | Known results to test, few AI calls | Matches repeat after about 35 minutes |
-| No pause between overs | Follows the 3 second rule | The voice skips about 2 in 10 balls |
+| No pause between overs | Follows the 3 second rule | The voice skips up to 2 in 10 balls, by my calculation |
 | Free AI only | No cost | Slower or simpler answers when limits are reached |
 | My own server | Always on | I look after it |
 

@@ -10,7 +10,7 @@ import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { newMatch } from "./engine/engine.js";
 import { DEMO_TEAMS } from "./engine/teams.js";
-import { ballsSince, createMatchIfMissing } from "./matches/match.repo.js";
+import { ballsSince, createMatchIfMissing, lockMatch } from "./matches/match.repo.js";
 import { playNextBall } from "./matches/match.service.js";
 import { endsInnings, endsOver, nextOver } from "./matches/over.js";
 import type { BallEvent } from "./matches/types.js";
@@ -126,6 +126,18 @@ describe.skipIf(!url)("predictions", () => {
 
     expect((await guess).status).toBe(409);
     expect(await fan.mine()).toEqual([]);
+  });
+
+  it("a guess doesn't have to wait for a ball that is being saved, so the two can't block each other", async () => {
+    await playNextBall(pool, matchId);
+    const fan = await newFan();
+    const ball = await pool.connect();
+    await ball.query("BEGIN");
+    await lockMatch(ball, matchId);
+    const reply = await Promise.race([fan.guess(1, 2, "11+"), new Promise<null>((resolve) => setTimeout(resolve, 2_000, null))]);
+    await ball.query("ROLLBACK");
+    ball.release();
+    expect(reply?.status).toBe(201);
   });
 
   it("the first over of the next innings and the next match can be predicted", async () => {

@@ -33,8 +33,11 @@ export class AiGateway {
       try {
         const text = await provider.ask(question, AbortSignal.timeout(Math.min(limits.eachMs, timeLeft)));
         const value = read(text);
-        if (value === null) throw new AiError("failed", "an answer we can't use");
-        this.failuresInARow.delete(provider.name);
+        this.failuresInARow.delete(provider.name); // it did answer, so it isn't broken
+        if (value === null) {
+          console.warn(`${this.label}: ${provider.name} gave an answer we can't use`);
+          continue;
+        }
         return { value, by: provider.name };
       } catch (error) {
         if (error instanceof AiError && error.problem === "refused") throw error; // it did answer: "I won't read this"

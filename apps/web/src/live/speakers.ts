@@ -12,7 +12,7 @@ const SILENT_MS = 8_000; // some voices load over the internet, so the first lin
 const STUCK_MS = 20_000; // some browsers forget to say that a line has ended
 
 /** The device reads the text itself. */
-export function deviceSpeaker(): Speaker {
+export function deviceSpeaker(): Speaker & { allow: () => void } {
   const synth = window.speechSynthesis as SpeechSynthesis | undefined;
   synth?.getVoices(); // some browsers only start loading voices when asked
   let current: SpeechSynthesisUtterance | null = null; // kept, or Chrome may drop it halfway
@@ -26,6 +26,8 @@ export function deviceSpeaker(): Speaker {
 
   return {
     stop,
+    /** Call from a tap. iPhones only speak later if a tap has started something first. */
+    allow: () => synth?.speak(new SpeechSynthesisUtterance("")),
     speak(text, done) {
       if (!synth) return void setTimeout(() => done(false));
       if (current || synth.speaking) stop();

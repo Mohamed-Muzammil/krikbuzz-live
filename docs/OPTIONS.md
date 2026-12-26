@@ -32,6 +32,16 @@ The brief wants a ball at least every 3 seconds. An ordinary line takes about 3 
 
 **Why:** the rule comes first. By my calculation with the real sound lengths, this raised the spoken balls from about 6 in 10 to more than 8 in 10, with nearly every wicket, six and four. A real match has longer gaps, so the voice could go at normal speed and say every ball.
 
+### How to ask by voice
+
+| Option | Pros | Cons |
+|---|---|---|
+| A paid speech service | Accurate, same on every device | Costs money, and the sound passes through our server |
+| A speech model on our server | Free, works in every browser | Too heavy for a small server that also runs other apps |
+| **The browser's own speech recognition** | Free, fast, no sound on our server | Not in every browser, and names can be heard wrongly |
+
+**Why:** typing always works, so voice can be an extra for the browsers that support it.
+
 ## AI
 
 ### Commentary text

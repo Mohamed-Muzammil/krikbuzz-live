@@ -20,6 +20,8 @@ const DEMO_MATCH = "demo";
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl, config.databaseCaCert);
+// The match has its own two connections (its lock, and saving balls), so busy visitors can't delay a ball.
+const matchPool = createPool(config.databaseUrl, config.databaseCaCert, 2);
 const hub = new Hub();
 
 const providers: Provider[] = [];
@@ -31,13 +33,14 @@ const ai = new AiGateway(providers);
 const backgroundAi = new AiGateway([...providers].reverse(), "AI for commentary");
 
 const commentary = new CommentaryWriter(pool, backgroundAi);
-const runner = new MatchRunner(pool, hub, DEMO_MATCH, { lineFor: commentary.lineFor });
+const runner = new MatchRunner(matchPool, hub, DEMO_MATCH, { lineFor: commentary.lineFor });
 
 const app = createApp({
   pool,
   tokens: new Tokens(config.jwtSecret),
   bowlers: new Map([[DEMO_MATCH, () => runner.bowl()]]),
   ai,
+  askAi: new AiGateway(providers, "AI for questions"),
   broadcast: (matchId, message) => hub.broadcast(matchId, message),
 });
 const server = app.listen(config.port, () => {
@@ -87,7 +90,7 @@ async function shutdown() {
   await runner.stop();
   closeWebSockets();
   await new Promise((resolve) => server.close(resolve));
-  await pool.end();
+  await Promise.all([pool.end(), matchPool.end()]);
   process.exit(0);
 }
 process.on("SIGTERM", shutdown);

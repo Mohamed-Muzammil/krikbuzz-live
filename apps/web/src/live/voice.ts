@@ -38,6 +38,7 @@ export function lineFor(ball: Ball, oversPerSide: number): Line {
 
 export class VoiceCommentary {
   private on = false;
+  private paused = false;
   private now: Line | null = null;
   private waiting: Line[] = [];
   private lastSeq = 0;
@@ -52,6 +53,7 @@ export class VoiceCommentary {
   /** Call this straight from a tap: phones only allow sound that a tap has started. */
   start(latest: Ball | undefined) {
     this.on = true;
+    this.paused = false;
     this.silentInARow = 0;
     this.lastSeq = latest?.seq ?? 0;
     this.say({ size: BIG, text: HELLO });
@@ -64,9 +66,20 @@ export class VoiceCommentary {
     this.speaker.stop();
   }
 
+  /** Be quiet for a moment, for example while the fan asks a question. Goes on with the next ball. */
+  pause(on: boolean) {
+    if (!this.on || this.paused === on) return;
+    this.paused = on;
+    if (!on) return;
+    this.now = null;
+    this.waiting = [];
+    this.speaker.stop();
+  }
+
   ball(ball: Ball) {
     if (!this.on || ball.seq <= this.lastSeq) return;
     this.lastSeq = ball.seq;
+    if (this.paused) return;
     const line = lineFor(ball, this.oversPerSide);
     if (!this.now) return this.say(line);
     if (line.size === HUGE && this.now.size === ORDINARY) {

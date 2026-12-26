@@ -74,7 +74,10 @@ export class LiveMatch {
     this.update({ recovered: null });
     this.lost();
     clearTimeout(this.retryTimer);
-    this.retryTimer = setTimeout(this.connect, ms);
+    this.retryTimer = setTimeout(() => {
+      this.pausedUntil = 0; // don't trust the phone's clock, it may have been changed
+      this.connect();
+    }, ms);
   }
 
   stop() {

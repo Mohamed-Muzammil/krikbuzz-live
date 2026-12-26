@@ -22,6 +22,15 @@ export function App() {
   }, []);
   useEffect(load, [load]);
 
+  // After logging in, the button that opened the dialog is gone. Move keyboard users to the open tab.
+  // Not to "Log out": a second press of Enter would log them out again.
+  useEffect(() => {
+    if (!showAuth) return;
+    return () => {
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+    };
+  }, [showAuth]);
+
   return (
     <>
       <header className="topbar">

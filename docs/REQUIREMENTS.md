@@ -31,7 +31,7 @@ When a match is on, many fans open the same screen at the same moment. The score
 ## Bonus
 - [ ] Push notifications for wickets
 - [ ] Offline scorecard (PWA)
-- [ ] Voice "Ask the match"
+- [x] Voice "Ask the match"
 
 ## API contract (their tests use these exact names)
 | Method and path | Body | Returns |

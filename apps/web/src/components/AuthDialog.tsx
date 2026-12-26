@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Auth } from "../lib/useAuth";
 
 export function AuthDialog({ auth, onClose }: { auth: Auth; onClose: () => void }) {
@@ -8,8 +8,9 @@ export function AuthDialog({ auth, onClose }: { auth: Auth; onClose: () => void 
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
 
-  // The browser's own dialog keeps keyboard focus inside and closes with Escape.
-  useEffect(() => {
+  // The browser's own dialog keeps keyboard focus inside and closes with Escape. Closing it before
+  // it leaves the page ("layout" effect) puts the focus back on the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();

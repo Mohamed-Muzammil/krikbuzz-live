@@ -106,7 +106,7 @@ export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
           {
             id: "ask",
             label: "Ask AI",
-            content: <AskPanel match={match} user={auth.user} token={auth.token} onLogIn={onLogIn} />,
+            content: <AskPanel match={match} user={auth.user} token={auth.token} onLogIn={onLogIn} quiet={voice.pause} />,
           },
         ]}
       />

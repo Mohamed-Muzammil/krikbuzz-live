@@ -13,7 +13,7 @@ const body = z.object({
   question: z.string("Write a question first").trim().min(1, "Write a question first").max(200, "Questions can have at most 200 characters"),
 });
 
-const NOT_NOW = "I didn't understand that one. Try a simpler question, like: what's the score? Or: who is the top scorer?";
+const NOT_NOW = "I can't answer that one from the match data. Try something like: what's the score? Or: who is the top scorer?";
 
 export function askRouter(pool: pg.Pool, tokens: Tokens, understand: Understand): Router {
   const router = Router();

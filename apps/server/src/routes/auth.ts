@@ -8,6 +8,7 @@ import { createFan, findForLogin } from "../auth/user.repo.js";
 import { hasBlockedWord } from "../chat/blocked-words.js";
 import { HttpError, tooMany } from "../http/errors.js";
 import { RateLimiter } from "../http/rate-limit.js";
+import { hasVisibleText } from "../http/text.js";
 
 const email = z.string("Email is required").trim().toLowerCase().max(254, "Email is too long").pipe(z.email("Enter a valid email"));
 const password = z
@@ -16,9 +17,9 @@ const password = z
   .max(128, "Password can have at most 128 characters");
 const name = z
   .string("Name is required")
-  .trim()
-  .min(1, "Name is required")
-  .max(50, "Name can have at most 50 characters")
+  .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim()) // one line, no control characters
+  .pipe(z.string().max(50, "Name can have at most 50 characters"))
+  .refine(hasVisibleText, "Name is required")
   .refine((value) => !hasBlockedWord(value), "Please choose a friendlier name"); // everyone sees it in chat
 
 // Fields we don't list, such as "role", are dropped. Nobody can sign up as an admin.

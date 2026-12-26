@@ -28,7 +28,7 @@ Two free services are used, Cloudflare Workers AI and Gemini. Each is the backup
 
 **What happens to a new line.** If the text is new or has changed, no file has that name. The device's own voice then reads the new words, so fans never hear an old sound for a new line. To give new lines the natural voice, run the three steps in `tools/voice` again. The first step also says how many balls have no sound yet, and only the missing sounds are made.
 
-**Why the voice is a little fast.** The brief asks for a ball at least every 3 seconds, without a stop. We bowl every 2.8 seconds, so a small delay can't break that rule. But a line takes about 3 seconds to say, and one with the score takes about 7. So the sounds play at 1.2x speed, and an ordinary ball is skipped if the voice is behind. More than 8 in 10 balls are spoken, and nearly every wicket, six and four.
+**Why the voice is a little fast.** The brief asks for a ball at least every 3 seconds, without a stop. We bowl every 2.8 seconds, so a small delay can't break that rule. But a line takes about 3 seconds to say, and one with the score takes about 7. So the sounds play at 1.2x speed, and an ordinary ball is skipped if the voice is behind. By calculation, more than 8 in 10 balls are spoken, and nearly every wicket, six and four.
 
 **In a real match.** Real cricket has a much longer gap between balls, plus breaks between overs. The voice could then play at normal speed and say every line. The lines would also be new each time, so the speech would be made on a server once per ball and sent to every fan. That part is not built.
 
@@ -41,11 +41,20 @@ Two free services are used, Cloudflare Workers AI and Gemini. Each is the backup
 | No extra work for our small server | About 2 in 10 balls are not spoken in this demo, because balls come every 2.8 seconds. Their text is always on the screen |
 | Can never say something different from the text | Only suits matches that repeat. A real match needs speech made live |
 
+## Asking by voice
+
+**How it works.** The fan taps **Ask by voice** and speaks. The browser turns the speech into text, and that text goes through the same Ask AI as a typed question. So the same rule holds: every number comes from the saved balls. The device then reads the answer aloud. The commentary goes quiet while the fan speaks, so the microphone doesn't pick it up.
+
+**Privacy.** Our server never gets the sound, only the text. Some browsers, such as Chrome, send the sound to their own service to turn it into text. The microphone is only used after a tap.
+
+**Limits.** Browsers without speech recognition, such as Firefox, don't show the button, and typing works everywhere. Player names can be heard wrongly, so the question is shown above the answer.
+
 ## When something fails
 
 | Problem | What the fan gets |
 |---|---|
 | Both AI services are down | Saved commentary still plays, chat uses the word list, and Ask AI still understands common questions |
+| The microphone is blocked, or no speech is heard | A message says what to do, and typing still works |
 | A sound is missing or doesn't load | The device's own voice reads the line |
 | The internet is slow | Lines more than 3 seconds late are skipped, so the voice stays near the live ball |
 | The device can't play any voice | A message says so, and the text is still there |

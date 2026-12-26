@@ -39,13 +39,13 @@ const neverAnswers: Provider = {
 
 describe("blocked words", () => {
   it("catches abuse, also when it is disguised", () => {
-    for (const text of ["you bastard", "FUCK this", "f u c k you", "f.u.c.k", "fuuuuck", "b1tch", "fück", "chutiya umpire", "go kill yourself", "i'll kill you", "Moodra vaiya", "vaaya moodu da"]) {
+    for (const text of ["you bastard", "FUCK this", "f u c k you", "f.u.c.k", "fuuuuck", "b1tch", "fück", "chutiya umpire", "go kill yourself", "go die", "GO DIE!!", "go die hardik", "just die hard loser", "you bastard!!", "b!tch", "i'll kill you", "Moodra vaiya", "vaaya moodu da"]) {
       expect(hasBlockedWord(text), text).toBe(true);
     }
   });
 
   it("leaves normal cricket talk alone", () => {
-    for (const text of ["He killed that ball!", "what an assist", "Scunthorpe fans here", "SIX!!!", "a b c d", "4 6 4 W", "shoot, he dropped it", "वाह क्या शॉट है", "Dickwella is batting", "good mood today", "vaiya what a shot", "moody pitch"]) {
+    for (const text of ["He killed that ball!", "what an assist", "Scunthorpe fans here", "SIX!!!", "a b c d", "4 6 4 W", "shoot, he dropped it", "वाह क्या शॉट है", "Dickwella is batting", "good mood today", "vaiya what a shot", "moody pitch", "Hum jeet dengey!", "just die hard fans", "just die-hard fans"]) {
       expect(hasBlockedWord(text), text).toBe(false);
     }
   });
@@ -75,6 +75,14 @@ describe("AI gateway", () => {
     await ai.ask(question, limits, same);
     await ai.ask(question, limits, same);
     expect(busy.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps using a service after answers it can't read, because the service itself works", async () => {
+    const odd = fakeAi("odd", (user) => (user === "odd" ? "???" : "ok"));
+    const ai = new AiGateway([odd]);
+    const read = (text: string) => (text === "ok" ? text : null);
+    for (let i = 0; i < 5; i++) expect(await ai.ask({ ...question, user: "odd" }, limits, read)).toBeNull();
+    expect(await ai.ask(question, limits, read)).toEqual({ value: "ok", by: "odd" });
   });
 
   it("reads the real reply format of both services, and keeps keys out of the address", async () => {
@@ -177,7 +185,8 @@ describe.skipIf(!url)("chat API", () => {
   it("refuses bad requests", async () => {
     expect((await request(app).post(`/api/matches/${matchId}/chat`).send({ text: "hi" })).status).toBe(401);
     const fan = await newFan();
-    expect((await fan.say("   ")).status).toBe(400);
+    const blankFan = await newFan(); // the limit counts refused messages too
+    for (const blank of ["   ", "\u200b", "\u2800", "\0"]) expect((await blankFan.say(blank)).status).toBe(400);
     expect((await fan.say("x".repeat(201))).status).toBe(400);
     expect((await fan.say(undefined)).status).toBe(400);
     expect((await request(app).get("/api/matches/nope/chat")).status).toBe(404);

@@ -8,13 +8,15 @@ import type { Moderate } from "../chat/moderation.js";
 import { MAX_MESSAGE_LENGTH } from "../chat/types.js";
 import { HttpError } from "../http/errors.js";
 import { RateLimiter } from "../http/rate-limit.js";
+import { hasVisibleText } from "../http/text.js";
 import { requireMatch } from "../matches/match.repo.js";
 
 const body = z.object({
   text: z
     .string("Write a message first")
     .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim()) // one line, no control characters
-    .pipe(z.string().min(1, "Write a message first").max(MAX_MESSAGE_LENGTH, `Messages can have at most ${MAX_MESSAGE_LENGTH} characters`)),
+    .pipe(z.string().max(MAX_MESSAGE_LENGTH, `Messages can have at most ${MAX_MESSAGE_LENGTH} characters`))
+    .refine(hasVisibleText, "Write a message first"),
 });
 
 export type Broadcast = (matchId: string, message: object) => void;

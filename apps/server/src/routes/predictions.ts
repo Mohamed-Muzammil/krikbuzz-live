@@ -34,7 +34,8 @@ export function predictionsRouter(pool: pg.Pool, tokens: Tokens): Router {
 
   // Your own guesses, newest first.
   router.get("/:id/predictions", requireUser(pool, tokens), async (req, res) => {
-    res.json({ predictions: await repo.recentPredictions(pool, currentUser(res).id, String(req.params.id)) });
+    const match = await requireMatch(pool, String(req.params.id));
+    res.json({ predictions: await repo.recentPredictions(pool, currentUser(res).id, match.id) });
   });
 
   router.get("/:id/leaderboard", async (req, res) => {

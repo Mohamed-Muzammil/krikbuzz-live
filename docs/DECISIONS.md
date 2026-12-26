@@ -16,7 +16,7 @@ The choices I made, and why. The other options I compared, with pros and cons, a
 - Overs show legal balls only: 14.3 means 14 overs and 3 balls, so run rate uses 14.5 overs.
 
 ## 4. AI never writes numbers or SQL
-**Decision:** for "Ask the match", the AI only picks a question type from a fixed list (for example `top_scorer`) and, where needed, a player or over. My code runs a pre-written query and builds the sentence. Questions the data can't answer, like who will win, get a polite refusal.
+**Decision:** for "Ask the match", the AI only picks a question type from a fixed list (for example `top_scorer`) and, where needed, a player or over. My code works out the answer from the saved balls and builds the sentence. Questions the data can't answer, like who will win, get a polite refusal.
 **Why:** no invented numbers, no AI-written SQL that could be wrong or harmful, and a fixed set of queries I can test.
 
 ## 5. Free AI only
@@ -72,9 +72,11 @@ The choices I made, and why. The other options I compared, with pros and cons, a
 **Why:** the AI never sees the score and never writes the answer, so it can't invent a number, and "ignore your rules" can't make it say something else. If the data can't answer, the reply says so.
 **Trade-off:** it can't chat freely, and a new kind of question needs a new item in the list.
 
+**By voice:** the browser turns speech into text, and the text takes the same path as a typed question, so voice adds no new way to get a wrong number.
+
 ## 17. Voice commentary plays sounds made in advance
 **Decision:** the demo matches repeat, so every line is turned into speech once, on a laptop, with Kokoro (a free voice model, Apache 2.0). The app plays the small MP3 files. It is off until the fan taps the button, and fans can choose Man, Woman, or the browser's own voice.
 **Why:** the voice already in phones sounded robotic. Running a voice model on our small server or on every phone would be too slow, and voice services cost money.
 **The voice always matches the screen:** a file's name is made from the exact text. If a line changes, no file matches, and the device's own voice reads the new words. An old sound is never played.
-**Why it speaks a little fast:** the brief wants a ball at least every 3 seconds, so we bowl every 2.8, but a line takes about 3 seconds to say and one with the score about 7. The sounds play at 1.2x speed, an ordinary ball is skipped when the voice is behind, and a wicket can cut into an ordinary line. More than 8 in 10 balls are spoken. A real match has longer gaps, so the voice could go at normal speed and say everything.
+**Why it speaks a little fast:** the brief wants a ball at least every 3 seconds, so we bowl every 2.8, but a line takes about 3 seconds to say and one with the score about 7. The sounds play at 1.2x speed, an ordinary ball is skipped when the voice is behind, and a wicket can cut into an ordinary line. By calculation, more than 8 in 10 balls are spoken. A real match has longer gaps, so the voice could go at normal speed and say everything.
 **Trade-off:** the files add about 28 MB to the project. A real match also has new lines all the time, so there the speech would be made on a server as each ball comes in. More in [AI.md](AI.md).

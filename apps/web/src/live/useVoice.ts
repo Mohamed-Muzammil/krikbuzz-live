@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readSaved, save } from "../lib/storage";
 import type { Ball } from "./liveMatch";
 import { deviceSpeaker, recordedSpeaker } from "./speakers";
 import { VoiceCommentary } from "./voice";
@@ -9,12 +10,8 @@ export type VoiceState = "off" | "on" | "problem";
 const CHOICE = "krikbuzz-voice";
 
 function savedChoice(): VoiceId {
-  try {
-    const saved = localStorage.getItem(CHOICE);
-    return VOICES.find((voice) => voice.id === saved)?.id ?? VOICES[0].id;
-  } catch {
-    return VOICES[0].id; // storage is blocked
-  }
+  const saved = readSaved(CHOICE);
+  return VOICES.find((voice) => voice.id === saved)?.id ?? VOICES[0].id;
 }
 
 /** Voice commentary. Off until the fan taps the button, on every visit. */
@@ -79,16 +76,14 @@ export function useVoice(latest: Ball | undefined, oversPerSide: number) {
   function choose(id: VoiceId) {
     current.current = id;
     setChoice(id);
-    try {
-      localStorage.setItem(CHOICE, id);
-    } catch {
-      // storage is blocked: the choice still counts until the page is closed
-    }
+    save(CHOICE, id);
     // Start again, so the fan hears the new voice at once. Phones also want a tap before a new voice may play.
     voice.stop();
     voice.start(latest);
     setState("on");
   }
 
-  return { state, toggle, choice, choose };
+  const [pause] = useState(() => (on: boolean) => voice.pause(on));
+
+  return { state, toggle, choice, choose, pause };
 }

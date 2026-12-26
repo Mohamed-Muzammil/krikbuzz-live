@@ -28,6 +28,7 @@ export async function listMatches(db: Db): Promise<MatchRow[]> {
 }
 
 export async function findMatch(db: Db, id: string): Promise<MatchRow | undefined> {
+  if (id.includes("\0")) return undefined; // Postgres can't read this character
   return (await db.query<MatchRow>("SELECT * FROM matches WHERE id = $1", [id])).rows[0];
 }
 
@@ -40,9 +41,12 @@ export async function requireMatch(db: Db, id: string): Promise<MatchRow> {
 
 export const matchNotFound = () => new HttpError(404, "match_not_found", "There is no match with this id.");
 
-/** FOR UPDATE locks the row, so only one ball can be bowled at a time. */
+/**
+ * Locks the row, so only one ball can be bowled at a time. "NO KEY" lets fans save a guess
+ * for this match meanwhile. With a plain FOR UPDATE, the ball and a guess could block each other.
+ */
 export async function lockMatch(db: pg.PoolClient, id: string): Promise<MatchRow | undefined> {
-  return (await db.query<MatchRow>("SELECT * FROM matches WHERE id = $1 FOR UPDATE", [id])).rows[0];
+  return (await db.query<MatchRow>("SELECT * FROM matches WHERE id = $1 FOR NO KEY UPDATE", [id])).rows[0];
 }
 
 export async function saveProgress(db: pg.PoolClient, match: MatchRow): Promise<void> {

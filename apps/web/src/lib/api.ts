@@ -18,6 +18,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code = "",
   ) {
     super(message);
   }
@@ -39,6 +40,6 @@ export async function api<T>(path: string, options: { body?: object; token?: str
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(response.status, data.message ?? "Something went wrong. Please try again.");
+  if (!response.ok) throw new ApiError(response.status, data.message ?? "Something went wrong. Please try again.", data.error);
   return data as T;
 }

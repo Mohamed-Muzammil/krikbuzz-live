@@ -40,6 +40,25 @@ describe("voice commentary", () => {
     expect(said.at(-1)).toBe("(stopped)");
   });
 
+  it("is quiet while paused, then goes on with the next ball", () => {
+    const { voice, said } = started();
+    voice.ball(ball(2));
+    voice.pause(true);
+    voice.ball(wicket(3));
+    voice.pause(false);
+    expect(said).toEqual(["Line 2.", "(stopped)"]);
+    voice.ball(ball(4));
+    expect(said.at(-1)).toBe("Line 4.");
+  });
+
+  it("pausing never turns on a voice that is off", () => {
+    const { voice, said } = setup();
+    voice.pause(true);
+    voice.pause(false);
+    voice.ball(ball(2));
+    expect(said).toEqual([]);
+  });
+
   it("skips ordinary balls when it is behind, and reads only the newest", () => {
     const { voice, said, end } = started();
     for (const seq of [2, 3, 4, 5]) voice.ball(ball(seq));

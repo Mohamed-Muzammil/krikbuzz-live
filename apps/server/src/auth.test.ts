@@ -85,7 +85,7 @@ describe.skipIf(!url)("login and roles", () => {
 
   it("bad input gets a 400 with a helpful message", async () => {
     const good = newPerson();
-    for (const bad of [{ email: "nope" }, { password: "short" }, { name: "  " }, { email: undefined }, { password: 12345678 }]) {
+    for (const bad of [{ email: "nope" }, { password: "short" }, { name: "  " }, { name: "\0" }, { name: "\u200b" }, { email: undefined }, { password: 12345678 }]) {
       const res = await post("/api/auth/signup", { ...good, ...bad });
       expect(res.status).toBe(400);
       expect(res.body.message).toEqual(expect.any(String));

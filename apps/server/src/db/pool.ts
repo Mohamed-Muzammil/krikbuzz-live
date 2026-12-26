@@ -2,8 +2,8 @@ import pg from "pg";
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
-/** A small set of database connections that the whole app shares. */
-export function createPool(databaseUrl: string, caCert?: string): pg.Pool {
+/** A small set of database connections, shared by everything that gets this pool. */
+export function createPool(databaseUrl: string, caCert?: string, max = 4): pg.Pool {
   const isLocal = LOCAL_HOSTS.includes(new URL(databaseUrl).hostname);
 
   // Remote databases are always encrypted. With the CA certificate we also
@@ -13,7 +13,7 @@ export function createPool(databaseUrl: string, caCert?: string): pg.Pool {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     ssl,
-    max: 5,
+    max,
     connectionTimeoutMillis: 5_000,
     query_timeout: 10_000,
   });

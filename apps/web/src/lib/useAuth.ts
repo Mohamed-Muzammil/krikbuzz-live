@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type User } from "./api";
+import { readSaved, save } from "./storage";
 
 const KEY = "krikbuzz.token";
 
@@ -19,24 +20,24 @@ export function useAuth(): Auth {
   const [session, setSession] = useState<Session | null>(null);
 
   const logOut = useCallback(() => {
-    localStorage.removeItem(KEY);
+    save(KEY, null);
     setSession(null);
   }, []);
 
   // Coming back later: ask the server if the saved token is still good.
   useEffect(() => {
-    const token = localStorage.getItem(KEY);
+    const token = readSaved(KEY);
     if (!token) return;
     api<{ user: User }>("/auth/me", { token })
       .then(({ user }) => setSession({ token, user }))
       .catch((error) => {
-        if (error instanceof ApiError && error.status === 401) localStorage.removeItem(KEY);
+        if (error instanceof ApiError && error.status === 401) save(KEY, null);
       });
   }, []);
 
   const submit = useCallback(async (mode: "login" | "signup", body: object) => {
     const result = await api<Session>(`/auth/${mode}`, { body });
-    localStorage.setItem(KEY, result.token);
+    save(KEY, result.token);
     setSession(result);
   }, []);
 

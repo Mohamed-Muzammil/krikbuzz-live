@@ -90,4 +90,12 @@ describe("live match", () => {
     vi.advanceTimersByTime(5_000);
     expect(FakeSocket.all).toHaveLength(2);
   });
+
+  it("comes back after the demo, even if the phone's clock was moved back meanwhile", () => {
+    const { live } = setup();
+    live.goOffline(10_000);
+    vi.setSystemTime(Date.now() - 60_000);
+    vi.advanceTimersByTime(10_000);
+    expect(FakeSocket.all).toHaveLength(2);
+  });
 });
