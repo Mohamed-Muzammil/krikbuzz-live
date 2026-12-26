@@ -104,6 +104,21 @@ const MIGRATIONS = [
       ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
     `,
   },
+  {
+    id: "005_commentary",
+    sql: `
+      -- Written once per scripted ball, then reused every time that match is played.
+      CREATE TABLE commentary (
+        seed       integer NOT NULL,
+        position   integer NOT NULL, -- place of the ball in the script
+        line       text    NOT NULL,
+        written_by text    NOT NULL,
+        PRIMARY KEY (seed, position)
+      );
+      ALTER TABLE commentary ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE balls ADD COLUMN commentary text NOT NULL DEFAULT '';
+    `,
+  },
 ];
 
 /** Bring the database up to date. Safe to run on every start. */

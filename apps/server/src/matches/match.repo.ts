@@ -59,8 +59,8 @@ export async function saveProgress(db: pg.PoolClient, match: MatchRow): Promise<
 export async function insertBall(db: pg.PoolClient, ball: BallEvent): Promise<void> {
   await db.query(
     `INSERT INTO balls (match_id, seq, loop, innings, over_no, delivery, legal, batting_team, batter, bowler,
-                        runs_batter, extra_type, extra_runs, wicket_kind, player_out, score_after, emitted_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+                        runs_batter, extra_type, extra_runs, wicket_kind, player_out, score_after, emitted_at, commentary)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
     [
       ball.matchId,
       ball.seq,
@@ -79,6 +79,7 @@ export async function insertBall(db: pg.PoolClient, ball: BallEvent): Promise<vo
       ball.wicket?.playerOut ?? null,
       JSON.stringify(ball.scoreAfter),
       ball.emittedAt,
+      ball.commentary,
     ],
   );
 }
@@ -86,6 +87,12 @@ export async function insertBall(db: pg.PoolClient, ball: BallEvent): Promise<vo
 /** Every saved ball after `since`, oldest first. */
 export async function ballsSince(db: Db, matchId: string, since: number): Promise<BallEvent[]> {
   const { rows } = await db.query("SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq", [matchId, since]);
+  return rows.map(toBallEvent);
+}
+
+/** Every ball of one play-through, up to a seq. */
+export async function ballsOfLoop(db: Db, matchId: string, loop: number, upTo: number): Promise<BallEvent[]> {
+  const { rows } = await db.query("SELECT * FROM balls WHERE match_id = $1 AND loop = $2 AND seq <= $3 ORDER BY seq", [matchId, loop, upTo]);
   return rows.map(toBallEvent);
 }
 
@@ -112,6 +119,7 @@ function toBallEvent(row: any): BallEvent {
     extraRuns: row.extra_runs,
     wicket: row.wicket_kind ? { kind: row.wicket_kind, playerOut: row.player_out } : null,
     scoreAfter: row.score_after,
+    commentary: row.commentary,
     emittedAt: row.emitted_at.toISOString(),
   };
 }

@@ -60,3 +60,13 @@ The choices I've made so far, and why. I add to this as I go.
 **Decision:** a message first goes through a short word list, which is instant and also catches "f u c k" and "b1tch". If that finds nothing, AI looks at it, because abuse doesn't always use bad words and fans write in many languages. Blocked messages get a 422 and are never saved. The limit of 5 messages per 10 seconds is counted before the AI check, so many messages sent at once can't slip past it.
 **If no AI answers within 2.5 seconds:** the word list alone decides and the message is saved as `words_only`. I chose this over closing the chat. The cost is that hidden insults can get through for that time.
 **Known limit:** the message limit is kept in memory, so with two servers it would have to move to Redis.
+
+## 15. Commentary is written before it's needed
+**Decision:** a background job sends the AI one over at a time and saves one line per ball. The three matches repeat, so each line is written once and reused. The match never waits: a ball uses the line that is ready, or a plain line from our own code.
+**No made-up facts:** the AI only sees who bowled, who batted and what happened. Before a line is saved, code checks it. Digits, players who weren't involved, invented details such as shot names, or "six" when it wasn't a six all mean the line is thrown away and tried again, up to three times.
+**Known limit:** the check can't catch every wrong idea, for example a line that praises the wrong player.
+
+## 16. Ask the match: AI understands, code answers
+**Decision:** the AI only turns a question into one item from a fixed list, for example "top scorer" or "over 5 of the first innings". Our code then works out the answer from the saved balls and writes the sentence. Common questions skip the AI completely.
+**Why:** the AI never sees the score and never writes the answer, so it can't invent a number, and "ignore your rules" can't make it say something else. If the data can't answer, the reply says so.
+**Trade-off:** it can't chat freely, and a new kind of question needs a new item in the list.

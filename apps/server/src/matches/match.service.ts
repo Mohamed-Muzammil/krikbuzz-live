@@ -1,14 +1,18 @@
 import type pg from "pg";
+import { plainLine } from "../commentary/lines.js";
 import { inTransaction } from "../db/pool.js";
 import { applyBall, newMatch, runRate } from "../engine/engine.js";
 import { generateScript, nextSeed } from "../engine/script.js";
-import type { Outcome } from "../engine/types.js";
+import type { Delivery, Outcome } from "../engine/types.js";
 import * as predictions from "../predictions/prediction.repo.js";
 import * as repo from "./match.repo.js";
 import { endsInnings, endsOver, nextOver, type OverId } from "./over.js";
 import type { BallEvent } from "./types.js";
 
 export const LOOPS_KEPT = 3; // about 750 balls, or half an hour of play
+
+/** Gives the commentary for a ball. Must be instant, because the match waits for it. */
+export type LineFor = (seed: number, position: number, ball: Delivery) => string;
 
 const scripts = new Map<string, Outcome[]>();
 
@@ -28,7 +32,7 @@ function scriptFor(match: repo.MatchRow): Outcome[] {
  * score, the ball and its seq can never disagree. The caller sends the ball to
  * fans only after this returns, so fans never see a ball that wasn't saved.
  */
-export async function playNextBall(pool: pg.Pool, matchId: string): Promise<BallEvent> {
+export async function playNextBall(pool: pg.Pool, matchId: string, lineFor: LineFor = (_seed, position, ball) => plainLine(ball, position)): Promise<BallEvent> {
   return inTransaction(pool, async (db) => {
     const match = await repo.lockMatch(db, matchId);
     if (!match) throw new Error(`match ${matchId} does not exist`);
@@ -46,6 +50,7 @@ export async function playNextBall(pool: pg.Pool, matchId: string): Promise<Ball
 
     const { state, delivery } = applyBall(match.state, script[match.script_position]!);
     const innings = state.innings[delivery.innings - 1]!;
+    const commentary = lineFor(match.seed, match.script_position, delivery);
     match.state = state;
     match.script_position += 1;
     match.last_seq += 1;
@@ -63,6 +68,7 @@ export async function playNextBall(pool: pg.Pool, matchId: string): Promise<Ball
         target: innings.target,
         result: state.result,
       },
+      commentary,
       emittedAt: new Date().toISOString(),
     };
     await repo.insertBall(db, ball);

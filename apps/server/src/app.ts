@@ -1,10 +1,12 @@
 import express from "express";
 import type pg from "pg";
 import { AiGateway } from "./ai/gateway.js";
+import { createUnderstand } from "./ask/understand.js";
 import type { Tokens } from "./auth/tokens.js";
 import { createModerator } from "./chat/moderation.js";
 import { handleError } from "./http/errors.js";
 import { securityHeaders, website } from "./http/website.js";
+import { askRouter } from "./routes/ask.js";
 import { authRouter } from "./routes/auth.js";
 import { type Broadcast, chatRouter } from "./routes/chat.js";
 import { healthRouter } from "./routes/health.js";
@@ -33,6 +35,7 @@ export function createApp({ pool, tokens, bowlers = new Map(), ai = new AiGatewa
   app.use("/api/matches", matchesRouter(pool, tokens, bowlers));
   app.use("/api/matches", predictionsRouter(pool, tokens));
   app.use("/api/matches", chatRouter(pool, tokens, createModerator(ai), broadcast));
+  app.use("/api/matches", askRouter(pool, tokens, createUnderstand(ai)));
 
   app.use(website());
 

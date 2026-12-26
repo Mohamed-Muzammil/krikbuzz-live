@@ -15,5 +15,6 @@ export interface BallEvent extends Omit<Delivery, "scoreAfter"> {
     target: number | null;
     result: string | null;
   };
+  commentary: string; // one line about this ball
   emittedAt: string;
 }

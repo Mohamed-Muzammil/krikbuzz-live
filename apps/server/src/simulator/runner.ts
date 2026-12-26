@@ -4,7 +4,7 @@
 // sure only one of them bowls. The other just follows, and takes over if the first stops.
 import type pg from "pg";
 import { ballsSince } from "../matches/match.repo.js";
-import { playNextBall } from "../matches/match.service.js";
+import { type LineFor, playNextBall } from "../matches/match.service.js";
 import { leaderboard } from "../predictions/prediction.repo.js";
 import { endsOver } from "../matches/over.js";
 import type { BallEvent } from "../matches/types.js";
@@ -13,6 +13,7 @@ import type { Hub } from "../realtime/hub.js";
 interface Options {
   ballEveryMs?: number;
   overs?: number; // overs per side
+  lineFor?: LineFor; // commentary
   followEveryMs?: number; // also how long we wait after an error
 }
 
@@ -24,6 +25,7 @@ export class MatchRunner {
   private readonly ballEveryMs: number;
   private readonly followEveryMs: number;
   private readonly overs: number;
+  private readonly lineFor: LineFor | undefined;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -34,6 +36,7 @@ export class MatchRunner {
     this.ballEveryMs = options.ballEveryMs ?? 2_500;
     this.followEveryMs = options.followEveryMs ?? 500;
     this.overs = options.overs ?? 20;
+    this.lineFor = options.lineFor;
   }
 
   start(): void {
@@ -77,7 +80,7 @@ export class MatchRunner {
 
   /** Save one ball, then send it to fans. */
   async bowl(): Promise<BallEvent> {
-    const ball = await playNextBall(this.pool, this.matchId);
+    const ball = await playNextBall(this.pool, this.matchId, this.lineFor);
     if (!this.hub.publish(ball)) await this.sync();
     else if (this.isOverEnd(ball)) void this.sendLeaderboard();
     return ball;

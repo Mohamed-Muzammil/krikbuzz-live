@@ -7,6 +7,7 @@ import type { LeaderboardRow } from "../live/usePredictions";
 import { useChat } from "../live/useChat";
 import { useLiveMatch } from "../live/useLiveMatch";
 import { usePredictions } from "../live/usePredictions";
+import { AskPanel } from "./AskPanel";
 import { AwardPopup } from "./AwardPopup";
 import { ChatPanel } from "./ChatPanel";
 import { ConnectionBar } from "./ConnectionBar";
@@ -99,6 +100,11 @@ export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
             id: "chat",
             label: chat.unread > 0 ? `Chat (${chat.unread})` : "Chat",
             content: <ChatPanel user={auth.user} chat={chat} isOpen={tab === "chat"} onLogIn={onLogIn} />,
+          },
+          {
+            id: "ask",
+            label: "Ask",
+            content: <AskPanel match={match} user={auth.user} token={auth.token} onLogIn={onLogIn} />,
           },
         ]}
       />

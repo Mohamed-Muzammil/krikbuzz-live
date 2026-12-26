@@ -4,6 +4,7 @@ export interface Question {
   system: string; // our instructions
   user: string; // the text to look at. Never trusted.
   maxTokens: number;
+  temperature?: number; // 0: always the same answer. Higher: more variety.
 }
 
 export interface Provider {
@@ -41,7 +42,7 @@ async function post(url: string, headers: Record<string, string>, body: object, 
 export function cloudflare(accountId: string, token: string, model = "@cf/google/gemma-4-26b-a4b-it"): Provider {
   return {
     name: "cloudflare",
-    async ask({ system, user, maxTokens }, signal) {
+    async ask({ system, user, maxTokens, temperature = 0 }, signal) {
       const reply = await post(
         `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
         { Authorization: `Bearer ${token}` },
@@ -51,7 +52,7 @@ export function cloudflare(accountId: string, token: string, model = "@cf/google
             { role: "user", content: user },
           ],
           max_completion_tokens: maxTokens,
-          temperature: 0,
+          temperature,
           chat_template_kwargs: { enable_thinking: false }, // short answers, so no long thinking first
         },
         signal,
@@ -65,7 +66,7 @@ export function cloudflare(accountId: string, token: string, model = "@cf/google
 export function gemini(key: string, model = "gemini-3.5-flash-lite"): Provider {
   return {
     name: "gemini",
-    async ask({ system, user, maxTokens }, signal) {
+    async ask({ system, user, maxTokens, temperature = 0 }, signal) {
       const reply = await post(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         { "x-goog-api-key": key }, // in a header, so the key never ends up in a logged address
@@ -73,7 +74,7 @@ export function gemini(key: string, model = "gemini-3.5-flash-lite"): Provider {
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
           generationConfig: {
-            temperature: 0,
+            temperature,
             maxOutputTokens: maxTokens + 200, // room for the little thinking it does
             thinkingConfig: { thinkingLevel: "minimal" },
           },

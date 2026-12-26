@@ -4,11 +4,12 @@ import { createApp } from "./app.js";
 import { hashPassword } from "./auth/passwords.js";
 import { Tokens } from "./auth/tokens.js";
 import { saveAdmin } from "./auth/user.repo.js";
+import { CommentaryWriter } from "./commentary/writer.js";
 import { loadConfig } from "./config.js";
 import { migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
 import { newMatch } from "./engine/engine.js";
-import { DEMO_SEED } from "./engine/script.js";
+import { DEMO_SEED, DEMO_SEEDS } from "./engine/script.js";
 import { DEMO_TEAMS } from "./engine/teams.js";
 import { ballsSince, createMatchIfMissing } from "./matches/match.repo.js";
 import { Hub } from "./realtime/hub.js";
@@ -27,7 +28,8 @@ if (config.cloudflare) providers.push(cloudflare(config.cloudflare.accountId, co
 if (config.geminiKey) providers.push(gemini(config.geminiKey));
 const ai = new AiGateway(providers);
 
-const runner = new MatchRunner(pool, hub, DEMO_MATCH);
+const commentary = new CommentaryWriter(pool, ai);
+const runner = new MatchRunner(pool, hub, DEMO_MATCH, { lineFor: commentary.lineFor });
 
 const app = createApp({
   pool,
@@ -50,8 +52,10 @@ async function startMatch(): Promise<void> {
       await migrate(pool);
       if (config.admin) await saveAdmin(pool, config.admin.email, await hashPassword(config.admin.password));
       await createMatchIfMissing(pool, DEMO_MATCH, DEMO_SEED, newMatch(DEMO_TEAMS));
+      await commentary.load();
       hub.open(DEMO_MATCH, await ballsSince(pool, DEMO_MATCH, 0));
       if (!stopping) runner.start();
+      setTimeout(writeCommentary, 20_000).unref(); // by then, an old server has stopped bowling
       return;
     } catch (error) {
       console.error("Database not ready, trying again in 3 s:", (error as Error).message);
@@ -60,6 +64,17 @@ async function startMatch(): Promise<void> {
   }
 }
 void startMatch();
+
+/** In the background, and only on the server that bowls. */
+async function writeCommentary(): Promise<void> {
+  if (providers.length === 0 || stopping) return;
+  if (!runner.isBowling) return void setTimeout(writeCommentary, 20_000).unref(); // not our turn yet
+  try {
+    await commentary.writeAll(DEMO_SEEDS, () => !stopping && runner.isBowling);
+  } catch (error) {
+    console.error("Commentary stopped, plain lines are used instead:", (error as Error).message);
+  }
+}
 void ai.check();
 
 // Docker sends SIGTERM when stopping the container: finish the current ball, then exit.

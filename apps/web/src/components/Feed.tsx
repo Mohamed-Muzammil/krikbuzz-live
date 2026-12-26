@@ -39,6 +39,7 @@ export function Feed({ overs, recovered }: { overs: Over[]; recovered: Snapshot[
                     <span>
                       {ball.bowler} to {ball.batter}
                     </span>
+                    {ball.commentary && <span className="line">{ball.commentary}</span>}
                   </span>
                   <span className="after">
                     {ball.scoreAfter.runs}/{ball.scoreAfter.wickets}
