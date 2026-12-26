@@ -19,9 +19,9 @@
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4rem; } /* never scroll something under the sticky tabs */
-button, input { touch-action: manipulation; } /* no waiting for a double tap */
+button, input { touch-action: manipulation; }
 button { -webkit-tap-highlight-color: transparent; }
-button:active:not(:disabled) { opacity: 0.7; } /* so a tap is felt right away */
+button:active:not(:disabled) { opacity: 0.7; }
 body, h1, h2, h3, p, ol, dl, dd { margin: 0; padding: 0; }
 ol { list-style: none; }
 body { min-width: 320px; line-height: 1.4; }

@@ -1,4 +1,3 @@
-// The WebSocket door: /ws?matchId=demo&since=42
 import type { Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -12,9 +11,7 @@ function refuse(socket: Duplex, status: string): void {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 }
 
-/** Returns a function that closes every connection, for a clean shutdown. */
 export function attachWebSocket(server: Server, hub: Hub): () => void {
-  // Fans only listen here, so any message they send can be tiny.
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1_024, perMessageDeflate: false });
   const alive = new WeakSet<WebSocket>();
 
@@ -40,7 +37,7 @@ export function attachWebSocket(server: Server, hub: Hub): () => void {
     });
   });
 
-  // A phone that lost signal doesn't say goodbye. No answer to a ping means it's gone.
+  // A lost phone never says goodbye, so drop anyone who doesn't answer a ping.
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!alive.has(ws)) {

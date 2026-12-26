@@ -24,7 +24,7 @@ describe("overs and run rate", () => {
   });
 
   it("works run rate out from balls, not from the 14.3 text", () => {
-    expect(runRate(105, 61)).toBe(10.33); // 105 runs after 10.1 overs
+    expect(runRate(105, 61)).toBe(10.33);
     expect(runRate(0, 0)).toBe(0);
   });
 });

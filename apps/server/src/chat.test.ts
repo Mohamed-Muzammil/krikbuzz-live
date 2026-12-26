@@ -1,4 +1,3 @@
-// Chat rules, the AI gateway with fake services, and the real API with a local Postgres.
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import request from "supertest";

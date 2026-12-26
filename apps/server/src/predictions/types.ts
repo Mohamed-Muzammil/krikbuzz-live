@@ -8,9 +8,9 @@ export interface Prediction {
   innings: number;
   over: number;
   bucket: Bucket;
-  points: number | null; // null until the over is scored
+  points: number | null;
   status: OverStatus;
-  runs: number | null; // what the over really went for
+  runs: number | null;
 }
 
 export interface LeaderboardRow {
@@ -18,6 +18,6 @@ export interface LeaderboardRow {
   userId: string;
   name: string;
   points: number;
-  exact: number; // how many times the bucket was exactly right
-  overs: number; // how many overs they predicted that were bowled
+  exact: number; // guesses in the right bucket
+  overs: number;
 }

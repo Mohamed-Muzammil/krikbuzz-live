@@ -32,7 +32,6 @@ export function predictionsRouter(pool: pg.Pool, tokens: Tokens): Router {
     res.status(201).json({ prediction: { innings, over, bucket } });
   });
 
-  // Your own guesses, newest first.
   router.get("/:id/predictions", requireUser(pool, tokens), async (req, res) => {
     const match = await requireMatch(pool, String(req.params.id));
     res.json({ predictions: await repo.recentPredictions(pool, currentUser(res).id, match.id) });

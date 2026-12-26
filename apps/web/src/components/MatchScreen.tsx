@@ -31,7 +31,7 @@ interface Props {
   match: MatchSummary;
   auth: Auth;
   onLogIn: () => void;
-  onStanding: (row: LeaderboardRow | undefined) => void; // our own row on the leaderboard
+  onStanding: (row: LeaderboardRow | undefined) => void;
 }
 
 export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {

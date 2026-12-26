@@ -30,8 +30,8 @@ export type Intent = keyof typeof INTENTS;
 
 export interface Asked {
   intent: Intent;
-  player?: string | undefined; // full name
-  innings?: number | undefined; // 1 or 2
+  player?: string | undefined;
+  innings?: number | undefined;
   over?: number | undefined;
 }
 
@@ -48,7 +48,7 @@ export function answer(asked: Asked, state: MatchState, balls: BallEvent[]): str
   const innings = asked.innings === undefined ? undefined : state.innings[asked.innings - 1];
   if (asked.innings !== undefined && !innings) return "The second innings hasn't started yet.";
   const chosen = innings ?? current;
-  const both = innings ? [innings] : state.innings; // no innings named: look at the whole match
+  const both = innings ? [innings] : state.innings;
   const batters = both.flatMap((inn) => inn.batters);
   const inningsOver = (b: BatterStats) => state.innings.some((inn) => inn.complete && inn.batters.includes(b));
   const bowlers = both.flatMap((inn) => inn.bowlers);

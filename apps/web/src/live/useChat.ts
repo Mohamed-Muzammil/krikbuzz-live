@@ -5,7 +5,7 @@ import type { Status } from "./liveMatch";
 
 export type { ChatMessage };
 
-/** Put lists together without repeats, oldest first. A message can arrive twice: live and in the history. */
+/** Merges without repeats: a message can arrive both live and in the history. */
 export function mergeMessages(...lists: ChatMessage[][]): ChatMessage[] {
   const byId = new Map(lists.flat().map((message) => [message.id, message]));
   return [...byId.values()].sort((a, b) => a.id - b.id).slice(-100);
@@ -15,7 +15,7 @@ export function useChat(match: MatchSummary, token: string | null, status: Statu
   const [loaded, setLoaded] = useState<ChatMessage[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState<{ key: number; text: string }[]>([]); // shown right away, while the server checks them
+  const [sending, setSending] = useState<{ key: number; text: string }[]>([]);
   const nextKey = useRef(1);
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
@@ -27,14 +27,14 @@ export function useChat(match: MatchSummary, token: string | null, status: Statu
     try {
       const { messages } = await api<{ messages: ChatMessage[] }>(path);
       setLoaded((old) => mergeMessages(old ?? [], messages));
-      setReadUpTo((old) => old ?? messages.at(-1)?.id ?? 0); // what was there before we came isn't "new"
+      setReadUpTo((old) => old ?? messages.at(-1)?.id ?? 0);
       setFailed(false);
     } catch {
       setFailed(true);
     }
   }, [path]);
 
-  // On every (re)connect, also get what was said while we were away.
+  // After every reconnect, load what was said in between.
   const connected = status === "live";
   useEffect(() => {
     if (connected) void load();

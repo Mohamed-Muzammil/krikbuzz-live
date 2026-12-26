@@ -1,4 +1,3 @@
-// Turns the facts of a ball into words. No numbers are made up here.
 import type { Ball } from "./liveMatch";
 
 const HOW_OUT = { bowled: "bowled", caught: "caught", lbw: "leg before wicket", runout: "run out" };
@@ -16,7 +15,6 @@ export function tone(ball: Ball): Tone {
   return ball.runsBatter > 0 ? "run" : "dot";
 }
 
-/** The short mark a scorer would write in the book. */
 export function mark(ball: Ball): string {
   if (ball.wicket) return "W";
   if (ball.extraType) return `${ballRuns(ball) > 1 ? ballRuns(ball) : ""}${EXTRA[ball.extraType][1]}`;
@@ -35,10 +33,10 @@ export interface Over {
   innings: number;
   number: number;
   bowler: string;
-  balls: Ball[]; // oldest first
+  balls: Ball[];
 }
 
-/** Groups balls into overs, newest over first. */
+/** Newest over first. */
 export function toOvers(balls: Ball[]): Over[] {
   const overs: Over[] = [];
   for (const ball of balls) {

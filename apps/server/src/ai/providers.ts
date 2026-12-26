@@ -1,10 +1,8 @@
-// The free AI services we can use. Each one takes the same question and gives back plain text.
-
 export interface Question {
-  system: string; // our instructions
-  user: string; // the text to look at. Never trusted.
+  system: string;
+  user: string; // untrusted input
   maxTokens: number;
-  temperature?: number; // 0: always the same answer. Higher: more variety.
+  temperature?: number;
 }
 
 export interface Provider {
@@ -12,7 +10,6 @@ export interface Provider {
   ask(question: Question, signal: AbortSignal): Promise<string>;
 }
 
-/** Why a call failed, so the gateway knows what to do next. */
 export type Problem = "busy" | "daily_limit" | "wrong_key" | "refused" | "failed";
 
 export class AiError extends Error {
@@ -53,7 +50,7 @@ export function cloudflare(accountId: string, token: string, model = "@cf/google
           ],
           max_completion_tokens: maxTokens,
           temperature,
-          chat_template_kwargs: { enable_thinking: false }, // short answers, so no long thinking first
+          chat_template_kwargs: { enable_thinking: false },
         },
         signal,
       );
@@ -69,13 +66,13 @@ export function gemini(key: string, model = "gemini-3.5-flash-lite"): Provider {
     async ask({ system, user, maxTokens, temperature = 0 }, signal) {
       const reply = await post(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { "x-goog-api-key": key }, // in a header, so the key never ends up in a logged address
+        { "x-goog-api-key": key }, // a header, so the key never ends up in a logged URL
         {
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
           generationConfig: {
             temperature,
-            maxOutputTokens: maxTokens + 200, // room for the little thinking it does
+            maxOutputTokens: maxTokens + 200, // leaves room for minimal thinking
             thinkingConfig: { thinkingLevel: "minimal" },
           },
         },

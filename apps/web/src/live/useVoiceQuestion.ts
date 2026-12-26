@@ -5,19 +5,18 @@ import { deviceSpeaker } from "./speakers";
 export type VoiceQuestionState = "ready" | "listening" | "thinking" | "answering";
 
 interface Options {
-  ask: (question: string) => Promise<string>; // gives the answer
+  ask: (question: string) => Promise<string>;
   onHearing: (text: string) => void;
-  quiet: (on: boolean) => void; // pauses the commentary, so the microphone doesn't hear it
+  quiet: (on: boolean) => void;
 }
 
-/** Ask with your voice, and hear the answer. Null if this browser can't listen. */
 export function useVoiceQuestion({ ask, onHearing, quiet }: Options) {
   const [Recognition] = useState(() => findRecognition());
   const [speaker] = useState(deviceSpeaker);
   const [state, setState] = useState<VoiceQuestionState>("ready");
   const [problem, setProblem] = useState("");
   const listening = useRef<Listening | null>(null);
-  const turn = useRef(0); // goes up when a question ends, so a late answer isn't read aloud
+  const turn = useRef(0); // goes up when a question ends, so a late answer is ignored
 
   function finish(message = "") {
     turn.current += 1;
@@ -48,7 +47,7 @@ export function useVoiceQuestion({ ask, onHearing, quiet }: Options) {
     if (turn.current !== mine) return;
     setState("answering");
     speaker.speak(text, () => {
-      if (turn.current === mine) finish(); // the answer is also on screen, so silence is fine
+      if (turn.current === mine) finish();
     });
   }
 

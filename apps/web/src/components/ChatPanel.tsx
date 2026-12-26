@@ -18,7 +18,6 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const atBottom = useRef(true);
 
-  // Follow new messages, unless the fan scrolled up to read older ones.
   useEffect(() => {
     if (isOpen && atBottom.current && list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages, sending, isOpen]);

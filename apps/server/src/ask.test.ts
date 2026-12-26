@@ -1,4 +1,3 @@
-// Ask the match and commentary: the facts must be right, and nothing may be invented.
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import request from "supertest";

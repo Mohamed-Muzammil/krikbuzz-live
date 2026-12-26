@@ -13,7 +13,6 @@ interface Props {
   onOpen: (id: string) => void;
 }
 
-/** Tabs that also work with the arrow keys and screen readers. */
 export function Tabs({ label, tabs, open, onOpen }: Props) {
   function onKeyDown(event: KeyboardEvent) {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;

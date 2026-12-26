@@ -2,7 +2,6 @@ import pg from "pg";
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
-/** A small set of database connections, shared by everything that gets this pool. */
 export function createPool(databaseUrl: string, caCert?: string, max = 4): pg.Pool {
   const isLocal = LOCAL_HOSTS.includes(new URL(databaseUrl).hostname);
 
@@ -23,7 +22,6 @@ export function createPool(databaseUrl: string, caCert?: string, max = 4): pg.Po
   return pool;
 }
 
-/** Run several queries as one unit: either all of them are saved, or none. */
 export async function inTransaction<T>(pool: pg.Pool, work: (db: pg.PoolClient) => Promise<T>): Promise<T> {
   const db = await pool.connect();
   let broken = false;
@@ -38,6 +36,6 @@ export async function inTransaction<T>(pool: pg.Pool, work: (db: pg.PoolClient) 
     });
     throw error;
   } finally {
-    db.release(broken); // a broken connection is thrown away, not reused
+    db.release(broken);
   }
 }

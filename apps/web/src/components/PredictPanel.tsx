@@ -15,7 +15,6 @@ function outcome(p: Prediction, next: Props["predictions"]["next"]): string {
   return `${p.runs === null ? "" : `Went for ${p.runs}, `}${p.points} points`;
 }
 
-/** "", or which innings the over belongs to when it isn't the current one. */
 export function whichInnings(next: Props["predictions"]["next"], battingNow: number | undefined): string {
   if (!next || next.innings === battingNow) return "";
   return next.innings === 1 ? " of the next match" : " of the second innings";

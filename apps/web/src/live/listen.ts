@@ -1,6 +1,4 @@
-// Turns one spoken question into text, with the speech recognition that the browser already has.
-
-/** The parts of the browser's speech recognition we use. TypeScript doesn't know it yet. */
+/** Speech recognition is missing from TypeScript's DOM types. */
 export interface Recognition {
   lang: string;
   interimResults: boolean;
@@ -8,11 +6,10 @@ export interface Recognition {
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
-  stop: () => void; // use what was heard so far
-  abort: () => void; // forget it
+  stop: () => void;
+  abort: () => void;
 }
 
-/** Undefined in browsers that can't do this, such as Firefox. */
 export function findRecognition(): (new () => Recognition) | undefined {
   const browser = globalThis as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
   return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
@@ -32,8 +29,8 @@ const LONGEST_MS = 12_000;
 const LONGEST_QUESTION = 200; // the server's limit
 
 export interface Listening {
-  finish: () => void; // stop now, and use what was heard
-  cancel: () => void; // stop now, and forget it
+  finish: () => void;
+  cancel: () => void;
 }
 
 /** Listens once. Calls exactly one of `heard` and `failed`, or neither after cancel(). */
@@ -65,7 +62,7 @@ export function listen(recognition: Recognition, on: { hearing: (text: string) =
   }
 
   recognition.lang = "en-IN";
-  recognition.interimResults = true; // so the fan sees the words while speaking
+  recognition.interimResults = true;
   recognition.onresult = (event) => {
     if (done) return;
     text = Array.from(event.results, (result) => result[0]!.transcript.trim()).join(" ").trim().slice(0, LONGEST_QUESTION);

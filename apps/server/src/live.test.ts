@@ -30,7 +30,7 @@ describe.skipIf(!url)("live feed with a real database", () => {
     // These tests write data, so never let them near a real database.
     if (!["localhost", "127.0.0.1"].includes(new URL(url!).hostname)) throw new Error("tests only run on a local database");
     pool = createPool(url!);
-    await Promise.all([migrate(pool), migrate(pool)]); // two servers starting at once is fine
+    await Promise.all([migrate(pool), migrate(pool)]);
   });
   afterAll(() => pool.end());
 
@@ -69,11 +69,11 @@ describe.skipIf(!url)("live feed with a real database", () => {
     const last = balls[script.length - 1]!;
     expect(last.scoreAfter.result).toBe(expected.result);
     expect(last.scoreAfter.runs).toBe(expected.innings[1]!.runs);
-    expect(balls.at(-1)).toMatchObject({ loop: 2, innings: 1, over: 1, delivery: 1 }); // seq kept going
+    expect(balls.at(-1)).toMatchObject({ loop: 2, innings: 1, over: 1, delivery: 1 });
   });
 
   it("finishes the match it is on, then plays the three demo matches in turn", async () => {
-    const order = [2026, ...DEMO_SEEDS, DEMO_SEED]; // 2026: the old match, still going when this version starts
+    const order = [2026, ...DEMO_SEEDS, DEMO_SEED];
     const id = await createMatch(1, order[0]);
     for (const [i, seed] of order.entries()) {
       const script = generateScript(seed, 1);
@@ -123,7 +123,7 @@ describe.skipIf(!url)("live feed with a real database", () => {
       const ws = new WebSocket(`${address}&since=${fan.seqs.at(-1) ?? 0}`);
       fan.ws = ws;
       ws.on("message", (data) => {
-        if (fan.ws !== ws) return; // this connection was already dropped
+        if (fan.ws !== ws) return;
         const message = JSON.parse(String(data));
         if (message.type !== "ball") return;
         fan.seqs.push(message.seq);

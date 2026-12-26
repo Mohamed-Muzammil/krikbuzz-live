@@ -6,8 +6,8 @@ import { generateScript, playScript } from "../engine/script.js";
 import type { Delivery } from "../engine/types.js";
 import { checkLine, plainLine, whatHappened } from "./lines.js";
 
-const LIMITS = { eachMs: 15_000, totalMs: 25_000 }; // nobody is waiting for these
-const ROUNDS = 3; // a line that fails the check gets two more chances
+const LIMITS = { eachMs: 15_000, totalMs: 25_000 };
+const ROUNDS = 3;
 
 const RULES = `You are a lively cricket commentator. You get the balls of one over as JSON. Write one line for each ball.
 
@@ -34,11 +34,11 @@ Answer with one line per ball and nothing else, in this form:
 2| your line`;
 
 interface Job {
-  position: number; // place of the ball in the script
+  position: number; // index in the script
   ball: Delivery;
 }
 
-/** "3| Some text" on each line becomes a list. Null if there is nothing we can read. */
+/** Parses rows like "3| some text". Null if there are none. */
 export function readLines(text: string): Map<number, string> | null {
   const lines = new Map<number, string>();
   for (const row of text.split("\n")) {
@@ -50,7 +50,7 @@ export function readLines(text: string): Map<number, string> | null {
 
 export class CommentaryWriter {
   private readonly ready = new Map<string, string>();
-  private readonly speed = new Map<string, { calls: number; ms: number }>(); // per AI service
+  private readonly speed = new Map<string, { calls: number; ms: number }>();
 
   constructor(
     private readonly pool: pg.Pool,
@@ -58,16 +58,14 @@ export class CommentaryWriter {
     private readonly pauseMs = 4_000, // stays under the free limit per minute
   ) {}
 
-  /** Get everything written earlier, so a restart costs no AI at all. */
   async load(): Promise<void> {
     const { rows } = await this.pool.query("SELECT seed, position, line FROM commentary");
     for (const row of rows) this.ready.set(`${row.seed}:${row.position}`, row.line);
   }
 
-  /** Instant: only looks in memory. */
   lineFor = (seed: number, position: number, ball: Delivery): string => this.ready.get(`${seed}:${position}`) ?? plainLine(ball, position);
 
-  /** Write what is missing, one over at a time. Only one server should do this. */
+  /** Fills in missing lines, one over at a time. Only one server should run this. */
   async writeAll(seeds: readonly number[], mayWrite: () => boolean): Promise<void> {
     let total = 0;
     for (let round = 1; round <= ROUNDS; round++) {

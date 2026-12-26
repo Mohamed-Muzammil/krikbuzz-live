@@ -1,14 +1,11 @@
-// Shapes used by the cricket engine. No logic in here, just types.
-
 export type ExtraType = "wide" | "noball" | "bye" | "legbye";
 export type WicketKind = "bowled" | "caught" | "lbw" | "runout";
 
-/** What happens on one ball. The match script is just a list of these. */
 export interface Outcome {
-  runsBatter: number; // runs off the bat
+  runsBatter: number;
   extra: ExtraType | null;
   extraRuns: number; // wide/no-ball: the 1 run penalty. bye/leg-bye: runs they ran
-  wicket: WicketKind | null; // the striker is the one out
+  wicket: WicketKind | null;
 }
 
 export interface Team {
@@ -38,10 +35,10 @@ export interface InningsState {
   bowlingTeam: string;
   runs: number;
   wickets: number;
-  legalBalls: number; // only legal balls, used for overs and run rate
+  legalBalls: number;
   extras: number;
   target: number | null; // only in the 2nd innings
-  batters: BatterStats[]; // everyone who has come in, in order
+  batters: BatterStats[];
   striker: number; // index into batters
   nonStriker: number;
   bowlers: BowlerStats[];
@@ -51,17 +48,16 @@ export interface InningsState {
 }
 
 export interface MatchState {
-  overs: number; // overs per side
+  overs: number;
   teams: [Team, Team];
   innings: InningsState[];
   finished: boolean;
   result: string | null;
 }
 
-/** One ball as it happened, ready to save and send to fans. */
 export interface Delivery {
   innings: number;
-  over: number; // starts at 1
+  over: number;
   delivery: number; // 1, 2, 3... within the over, counting every ball bowled
   legal: boolean;
   batter: string;

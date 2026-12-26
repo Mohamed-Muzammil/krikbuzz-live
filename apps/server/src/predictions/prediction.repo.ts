@@ -1,10 +1,9 @@
-// The only file with SQL for predictions.
 import type pg from "pg";
 import type { OverId } from "../matches/over.js";
 import { BUCKETS, type Bucket, pointsFor } from "./scoring.js";
 import type { LeaderboardRow, Prediction } from "./types.js";
 
-// ---- Called while a ball is being saved, inside the same transaction ----
+// Called inside the transaction that saves a ball.
 
 export async function openOvers(db: pg.PoolClient, matchId: string, overs: OverId[]): Promise<void> {
   await db.query(
@@ -14,7 +13,6 @@ export async function openOvers(db: pg.PoolClient, matchId: string, overs: OverI
   );
 }
 
-/** The first ball is being bowled: no more predictions for this over. */
 export async function lockOver(db: pg.PoolClient, matchId: string, over: OverId): Promise<void> {
   await db.query(
     "UPDATE over_windows SET status = 'locked' WHERE match_id = $1 AND loop = $2 AND innings = $3 AND over_no = $4 AND status = 'open'",
@@ -22,7 +20,6 @@ export async function lockOver(db: pg.PoolClient, matchId: string, over: OverId)
   );
 }
 
-/** The over is finished: count its runs and give everyone their points. */
 export async function settleOver(db: pg.PoolClient, matchId: string, over: OverId): Promise<void> {
   const key = [matchId, over.loop, over.innings, over.over];
   const { rows } = await db.query<{ runs: number }>(
@@ -42,7 +39,6 @@ export async function settleOver(db: pg.PoolClient, matchId: string, over: OverI
   );
 }
 
-/** The innings ended early, so its remaining overs will never be bowled. */
 export async function voidRemainingOvers(db: pg.PoolClient, matchId: string, loop: number, innings: number): Promise<void> {
   await db.query("UPDATE over_windows SET status = 'void' WHERE match_id = $1 AND loop = $2 AND innings = $3 AND status = 'open'", [
     matchId,
@@ -51,7 +47,7 @@ export async function voidRemainingOvers(db: pg.PoolClient, matchId: string, loo
   ]);
 }
 
-// ---- Called by fans ----
+// Called by fans.
 
 export type SaveResult = "saved" | "already_predicted" | "locked";
 

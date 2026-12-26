@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { inTransaction } from "./pool.js";
 
-// Database changes, in order. Never edit an old one: add a new one at the end.
+// Append only. Never edit a migration that has already run.
 const MIGRATIONS = [
   {
     id: "001_matches_and_balls",
@@ -135,10 +135,9 @@ const MIGRATIONS = [
   },
 ];
 
-/** Bring the database up to date. Safe to run on every start. */
 export async function migrate(pool: pg.Pool): Promise<void> {
   await inTransaction(pool, async (db) => {
-    // If two servers start together, the second waits here for the first.
+    // If two servers start together, the second waits here.
     await db.query("SELECT pg_advisory_xact_lock(hashtext('krikbuzz:migrate'))");
     await db.query("CREATE TABLE IF NOT EXISTS schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
     await db.query("ALTER TABLE schema_migrations ENABLE ROW LEVEL SECURITY");

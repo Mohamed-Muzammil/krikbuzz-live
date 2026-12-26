@@ -1,14 +1,13 @@
-// Which sound file belongs to which words. The name comes from the exact text, so if a line
-// ever changes, its old sound can't be played by mistake.
+// Sound files are named after the exact text, so a changed line can't play an old recording.
 
 export const VOICES = [
   { id: "man", name: "Man" },
   { id: "woman", name: "Woman" },
-  { id: "browser", name: "Browser voice" }, // no files: the device reads every line itself
+  { id: "browser", name: "Browser voice" },
 ] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
 
-/** A short, stable name for a text (the cyrb53 hash). Not for security. */
+/** cyrb53 hash. Not for security. */
 export function soundName(text: string): string {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;

@@ -1,4 +1,3 @@
-// The only file with SQL for matches and balls.
 import type pg from "pg";
 import type { MatchState } from "../engine/types.js";
 import { HttpError } from "../http/errors.js";
@@ -32,7 +31,6 @@ export async function findMatch(db: Db, id: string): Promise<MatchRow | undefine
   return (await db.query<MatchRow>("SELECT * FROM matches WHERE id = $1", [id])).rows[0];
 }
 
-/** Same, but a missing match becomes a 404 reply. */
 export async function requireMatch(db: Db, id: string): Promise<MatchRow> {
   const match = await findMatch(db, id);
   if (!match) throw matchNotFound();
@@ -56,7 +54,7 @@ export async function saveProgress(db: pg.PoolClient, match: MatchRow): Promise<
     match.script_position,
     match.last_seq,
     JSON.stringify(match.state),
-    match.seed, // so a restart carries on with the same match
+    match.seed,
   ]);
 }
 
@@ -88,13 +86,11 @@ export async function insertBall(db: pg.PoolClient, ball: BallEvent): Promise<vo
   );
 }
 
-/** Every saved ball after `since`, oldest first. */
 export async function ballsSince(db: Db, matchId: string, since: number): Promise<BallEvent[]> {
   const { rows } = await db.query("SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq", [matchId, since]);
   return rows.map(toBallEvent);
 }
 
-/** Every ball of one play-through, up to a seq. */
 export async function ballsOfLoop(db: Db, matchId: string, loop: number, upTo: number): Promise<BallEvent[]> {
   const { rows } = await db.query("SELECT * FROM balls WHERE match_id = $1 AND loop = $2 AND seq <= $3 ORDER BY seq", [matchId, loop, upTo]);
   return rows.map(toBallEvent);

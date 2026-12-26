@@ -1,7 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// While coding, the website runs on its own port and passes API calls on to our server.
 export default defineConfig({
   plugins: [react()],
   server: {

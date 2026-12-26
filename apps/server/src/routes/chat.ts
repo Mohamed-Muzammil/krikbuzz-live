@@ -14,7 +14,7 @@ import { requireMatch } from "../matches/match.repo.js";
 const body = z.object({
   text: z
     .string("Write a message first")
-    .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim()) // one line, no control characters
+    .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim())
     .pipe(z.string().max(MAX_MESSAGE_LENGTH, `Messages can have at most ${MAX_MESSAGE_LENGTH} characters`))
     .refine(hasVisibleText, "Write a message first"),
 });
@@ -32,7 +32,7 @@ export function chatRouter(pool: pg.Pool, tokens: Tokens, moderate: Moderate, br
 
   router.post("/:id/chat", requireUser(pool, tokens), async (req, res) => {
     const user = currentUser(res);
-    // Count it before the slow AI check. Otherwise 20 messages sent at once would all get past the limit.
+    // Count before the slow AI check, or a burst of messages would all get past the limit.
     const wait = perFan.take(user.id);
     if (wait > 0) {
       const seconds = Math.ceil(wait / 1000);

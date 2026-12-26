@@ -2,7 +2,6 @@ import type { MatchSummary } from "../lib/api";
 import { mark, type Over, type Tone, tone } from "../live/describe";
 import type { Ball } from "../live/liveMatch";
 
-/** One number, shown on hanging tiles like an old scoreboard. A tile drops in when its digit changes. */
 function Tiles({ value }: { value: string }) {
   return (
     <span className="tiles" aria-hidden="true">
@@ -48,7 +47,6 @@ export function Scoreboard({ match, ball, over }: { match: MatchSummary; ball: B
     <section className="board" aria-label="Score">
       <p className="fixture">{match.teams.join(" v ")}</p>
       <h2>{ball.battingTeam}</h2>
-      {/* Covers only the team names for a second, never the score. */}
       {MOMENTS[kind] && (
         <p key={ball.seq} className={`moment ${kind}`} aria-hidden="true">
           {MOMENTS[kind]}

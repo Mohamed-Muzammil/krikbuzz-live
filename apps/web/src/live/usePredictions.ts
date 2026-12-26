@@ -8,7 +8,6 @@ import type { Ball } from "./liveMatch";
 
 export type { Bucket, LeaderboardRow, Prediction };
 
-/** Has this over finished, as far as we know? Then the server has the points ready. */
 function isOver(guess: OverId, latest: Ball, overs: number): boolean {
   const difference = order(guess) - order(latest);
   return difference < 0 || (difference === 0 && endsOver(latest, overs));
@@ -21,7 +20,7 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
   const [saving, setSaving] = useState<Bucket | null>(null);
   const [award, setAward] = useState<Award | null>(null);
   const clearAward = useCallback(() => setAward(null), []);
-  const known = useRef<Prediction[] | null>(null); // our guesses as we last saw them
+  const known = useRef<Prediction[] | null>(null);
   const currentToken = useRef(token);
   currentToken.current = token;
   const path = `/matches/${encodeURIComponent(match.id)}`;
@@ -33,7 +32,7 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
       return setMine([]);
     }
     const { predictions } = await api<{ predictions: Prediction[] }>(`${path}/predictions`, { token });
-    if (currentToken.current !== token) return; // logged out while we were waiting
+    if (currentToken.current !== token) return;
     const news = known.current && newAward(known.current, predictions);
     if (news) setAward(news);
     known.current = predictions;
@@ -50,7 +49,7 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
       .catch(() => {});
   }, [path]);
 
-  // One of our overs just finished: get the points. The random wait spreads out the fans.
+  // The random wait stops every fan from asking at the same moment.
   const waiting = latest !== undefined && mine.some((p) => (p.status === "open" || p.status === "locked") && isOver(p, latest, match.overs));
   useEffect(() => {
     if (!waiting) return;
@@ -61,7 +60,6 @@ export function usePredictions(match: MatchSummary, token: string | null, latest
   const next = latest && nextOver(latest, match.overs);
   const guess = next && mine.find((p) => order(p) === order(next));
 
-  // Keep the message for a few seconds, even when the next over is already on screen.
   useEffect(() => {
     if (!problem) return;
     const timer = setTimeout(() => setProblem(""), 6_000);

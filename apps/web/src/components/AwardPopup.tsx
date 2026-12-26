@@ -3,7 +3,6 @@ import type { Award } from "../live/awards";
 
 const SHOWN_FOR_MS = 4_500;
 
-/** Drops in at the bottom of the screen when points arrive, so it never covers the score. */
 export function AwardPopup({ award, onDone }: { award: Award | null; onDone: () => void }) {
   useEffect(() => {
     if (!award) return;

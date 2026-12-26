@@ -12,9 +12,9 @@ import type { Hub } from "../realtime/hub.js";
 
 interface Options {
   ballEveryMs?: number;
-  overs?: number; // overs per side
-  lineFor?: LineFor; // commentary
-  followEveryMs?: number; // also how long we wait after an error
+  overs?: number;
+  lineFor?: LineFor;
+  followEveryMs?: number;
 }
 
 export class MatchRunner {
@@ -43,7 +43,6 @@ export class MatchRunner {
     this.done = this.run();
   }
 
-  /** Finish the current ball, then give up the lock. */
   async stop(): Promise<void> {
     this.stopped = true;
     this.wake();
@@ -78,7 +77,6 @@ export class MatchRunner {
     }
   }
 
-  /** Save one ball, then send it to fans. */
   async bowl(): Promise<BallEvent> {
     const ball = await playNextBall(this.pool, this.matchId, this.lineFor);
     if (!this.hub.publish(ball)) await this.sync();
@@ -86,7 +84,6 @@ export class MatchRunner {
     return ball;
   }
 
-  /** Send any saved balls that this server hasn't sent yet. */
   private async sync(): Promise<void> {
     const balls = await ballsSince(this.pool, this.matchId, this.hub.lastSeq(this.matchId));
     for (const ball of balls) this.hub.publish(ball);
@@ -103,7 +100,7 @@ export class MatchRunner {
       const rows = await leaderboard(this.pool, this.matchId);
       this.hub.broadcast(this.matchId, { type: "leaderboard", matchId: this.matchId, leaderboard: rows });
     } catch (error) {
-      console.error("Could not send the leaderboard:", (error as Error).message); // the match goes on
+      console.error("Could not send the leaderboard:", (error as Error).message);
     }
   }
 

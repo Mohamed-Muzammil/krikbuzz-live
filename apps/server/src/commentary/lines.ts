@@ -1,5 +1,4 @@
-// The words for one ball: what we tell the AI, how we check its line, and our own plain line.
-// Everything here uses that one ball only.
+// Prompt text, checks and fallback for one ball's commentary line.
 import { DEMO_TEAMS } from "../engine/teams.js";
 import type { Delivery } from "../engine/types.js";
 
@@ -7,7 +6,6 @@ const MAX_LENGTH = 140;
 const HOW_OUT = { bowled: "bowled", caught: "caught", lbw: "leg before wicket (lbw)", runout: "run out" };
 const RUNS = ["no run", "one run", "two runs", "three runs", "FOUR", "five runs", "SIX"];
 
-/** The ball in plain words, for the AI. */
 export function whatHappened(ball: Delivery): string {
   if (ball.wicket) return `WICKET, ${ball.batter} is out, ${HOW_OUT[ball.wicket.kind]}`;
   const bat = RUNS[ball.runsBatter] ?? `${ball.runsBatter} runs`;
@@ -19,7 +17,7 @@ export function whatHappened(ball: Delivery): string {
 
 const ALL_NAMES = new Set(DEMO_TEAMS.flatMap((team) => team.players).flatMap((name) => name.split(" ")));
 
-// Words that say something happened. Each is only allowed when it really did.
+// Words that claim something happened. Allowed only when it is true for that ball.
 const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   { words: /\b(six|sixer|maximum)\b/i, isTrue: (b) => b.runsBatter === 6 },
   { words: /\bfour\b/i, isTrue: (b) => b.runsBatter === 4 },
@@ -38,9 +36,9 @@ const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   { words: /\b(three|triple)\b/i, isTrue: (b) => b.runsBatter === 3 },
   { words: /\bsingles?\b/i, isTrue: (b) => b.runsBatter === 1 },
   { words: /\bone run\b/i, isTrue: (b) => b.runsBatter + b.extraRuns === 1 },
-  // About other balls. Each line must stand on its own ball.
+  // About other balls. Every line must stand on its own.
   { words: /\b(another|again|back[ -]to[ -]back|consecutive|in a row|(this|the|an) over|next ball|last ball|previous|off the mark|opens? (his|her|their|the) account|first (run|runs|ball|boundary|wicket))\b/i, isTrue: () => false },
-  // Not in our data at all, so always made up.
+  // Details we have no data for.
   {
     words:
       /\b(covers?|mid-?(wicket|on|off)|long-?(on|off)|point|slips?|gully|third man|fine leg|square|yorker|bouncer|full toss|googly|slower|defen\w*|block(s|ed)?|edge[sd]?|swing\w*|spin\w*|pull(s|ed)?|driv(e|es|en)|drove|cuts?|hook(s|ed)?|sweeps?|swept|flick(s|ed)?|crowds?|fans|stands?|fielders?|keeper|umpire|captain|debut|hundred|century|fifty|hat-?trick|seven|eight|nine|ten)\b/i,
@@ -48,24 +46,24 @@ const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   },
 ];
 
-/** The cleaned line, or null if it says anything this ball's data doesn't. */
+/** Returns the cleaned line, or null if it claims anything the ball's data doesn't show. */
 export function checkLine(raw: string, ball: Delivery): string | null {
   const line = raw.replace(/\s+/g, " ").replace(/^["“*\s]+|["”*\s]+$/g, "").replaceAll("—", ", ").replaceAll(" ,", ",").trim();
   if (line.length < 10 || line.length > MAX_LENGTH) return null;
-  if (/[\d<>{}|]/.test(line)) return null; // no numbers from the AI, ever
+  if (/[\d<>{}|]/.test(line)) return null;
   if (CLAIMS.some(({ words, isTrue }) => words.test(line) && !isTrue(ball))) return null;
 
   const allowed = new Set(`${ball.batter} ${ball.bowler}`.split(" "));
   for (const { 0: word, index } of line.matchAll(/\p{Lu}[\p{L}]+/gu)) {
     if (allowed.has(word)) continue;
-    if (ALL_NAMES.has(word)) return null; // a player who had nothing to do with this ball
+    if (ALL_NAMES.has(word)) return null;
     const startsSentence = index === 0 || /[.!?:]["”']?\s+["“']?$/.test(line.slice(0, index));
-    if (!startsSentence && word !== word.toUpperCase()) return null; // some other name
+    if (!startsSentence && word !== word.toUpperCase()) return null;
   }
   return line;
 }
 
-/** Our own line, for when the AI's isn't ready or didn't pass the check. */
+/** Fallback when there is no approved AI line. */
 export function plainLine(ball: Delivery, position: number): string {
   const { batter, bowler } = ball;
   const pick = (...options: string[]) => options[position % options.length]!;

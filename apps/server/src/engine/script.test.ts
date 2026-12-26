@@ -25,11 +25,10 @@ describe("match script", () => {
   it("goes through the matches in order, then starts again", () => {
     const [a, b, c] = DEMO_SEEDS;
     expect([a, b, c].map(nextSeed)).toEqual([b, c, a]);
-    expect(nextSeed(2026)).toBe(a); // a match from before we had three
+    expect(nextSeed(2026)).toBe(a);
   });
 
-  // Check the rules hold for lots of different matches, not just one.
-  // Playing them takes a few seconds, so both tests below share the same 300.
+  // Slow to play, so both tests below share the same 300 matches.
   let matches: ReturnType<typeof playScript>[] = [];
   beforeAll(() => {
     matches = Array.from({ length: 300 }, (_, i) => playScript(generateScript(i + 1)));

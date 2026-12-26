@@ -6,7 +6,7 @@ import { AiError } from "../ai/providers.js";
 import type { Team } from "../engine/types.js";
 import { type Asked, type Intent, INTENTS } from "./answers.js";
 
-const LIMITS = { eachMs: 1_800, totalMs: 4_000 }; // most answers take under 1 s, so ask the next service early
+const LIMITS = { eachMs: 1_800, totalMs: 4_000 }; // most answers take under 1 s, so fall back early
 const REMEMBERED = 500;
 
 const clean = (text: string) =>
@@ -17,7 +17,6 @@ const clean = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Finds a player by full name, first name or last name. */
 export function findPlayer(text: string, teams: readonly Team[]): string | undefined {
   const words = ` ${clean(text)} `;
   const players = teams.flatMap((team) => team.players);
@@ -107,7 +106,7 @@ export function readChoice(text: string, teams: readonly Team[]): Asked | null {
 
 export type Understand = (question: string, teams: readonly Team[]) => Promise<Asked | null>;
 
-/** Null means: no AI could help in time. */
+/** Null when no AI service answered in time. */
 export function createUnderstand(ai: AiGateway): Understand {
   const remembered = new Map<string, Asked>();
   return async (question, teams) => {
@@ -127,7 +126,7 @@ export function createUnderstand(ai: AiGateway): Understand {
       if (remembered.size > REMEMBERED) remembered.delete(remembered.keys().next().value!);
       return choice.value;
     } catch (error) {
-      if (error instanceof AiError) return { intent: "cannot_answer" }; // the AI refused to read it
+      if (error instanceof AiError) return { intent: "cannot_answer" };
       throw error;
     }
   };

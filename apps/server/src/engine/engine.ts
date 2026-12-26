@@ -1,5 +1,4 @@
-// The cricket rules. Pure functions: old state + one ball = new state.
-// No database, no network, no clock, so every rule is easy to test.
+// Cricket rules as pure functions: old state + one ball = new state.
 
 import type { Delivery, InningsState, MatchState, Outcome, Team } from "./types.js";
 
@@ -7,12 +6,11 @@ const BOWLERS_PER_SIDE = 5; // the last 5 players in the list
 const BALLS_PER_OVER = 6;
 const ALL_OUT = 10;
 
-/** "14.3" means 14 overs and 3 legal balls, which is 87 balls. */
+/** 87 legal balls is "14.3": 14 overs and 3 balls. */
 export function oversText(legalBalls: number): string {
   return `${Math.floor(legalBalls / BALLS_PER_OVER)}.${legalBalls % BALLS_PER_OVER}`;
 }
 
-/** Runs per over, from balls (not from the "14.3" text, which isn't a real decimal). */
 export function runRate(runs: number, legalBalls: number): number {
   if (legalBalls === 0) return 0;
   return Math.round((runs * BALLS_PER_OVER * 100) / legalBalls) / 100;
@@ -66,7 +64,7 @@ function resultText(first: InningsState, second: InningsState): string {
   return `${first.battingTeam} won by ${margin} run${margin === 1 ? "" : "s"}`;
 }
 
-/** Apply one ball. Returns a NEW state (the old one is never changed) and what happened. */
+/** Returns a new state. The one passed in is never changed. */
 export function applyBall(state: MatchState, outcome: Outcome): { state: MatchState; delivery: Delivery } {
   if (state.finished) throw new Error("match is already finished");
 
@@ -81,20 +79,18 @@ export function applyBall(state: MatchState, outcome: Outcome): { state: MatchSt
   const legal = extra !== "wide" && extra !== "noball";
   const total = runsBatter + extraRuns;
 
-  // Runs: everything goes to the team. Only bat runs go to the batter.
   inn.runs += total;
   inn.extras += extraRuns;
   striker.runs += runsBatter;
   if (runsBatter === 4) striker.fours += 1;
   if (runsBatter === 6) striker.sixes += 1;
 
-  // A wide is not a ball faced. A no-ball is.
+  // A wide doesn't count as a ball faced. A no-ball does.
   if (extra !== "wide") striker.balls += 1;
 
-  // Byes and leg-byes are not the bowler's fault.
+  // Byes and leg-byes aren't charged to the bowler.
   if (extra !== "bye" && extra !== "legbye") bowler.runs += total;
 
-  // Only legal balls move the over forward. A wide or no-ball is bowled again.
   if (legal) {
     inn.legalBalls += 1;
     bowler.legalBalls += 1;
@@ -104,12 +100,12 @@ export function applyBall(state: MatchState, outcome: Outcome): { state: MatchSt
   if (outcome.wicket) {
     striker.out = true;
     inn.wickets += 1;
-    if (outcome.wicket !== "runout") bowler.wickets += 1; // a run-out isn't credited to the bowler
+    if (outcome.wicket !== "runout") bowler.wickets += 1;
     wicket = { kind: outcome.wicket, playerOut: striker.name };
     if (inn.wickets < ALL_OUT) {
       const battingTeam = next.teams.find((t) => t.name === inn.battingTeam)!;
       inn.batters.push({ name: battingTeam.players[inn.batters.length]!, runs: 0, balls: 0, fours: 0, sixes: 0, out: false });
-      inn.striker = inn.batters.length - 1; // new batter takes the striker's end
+      inn.striker = inn.batters.length - 1;
     }
   }
 
@@ -147,9 +143,9 @@ export function applyBall(state: MatchState, outcome: Outcome): { state: MatchSt
       next.result = resultText(next.innings[0]!, inn);
     }
   } else if (overDone) {
-    swapStrike(inn); // ends change after every over
+    swapStrike(inn);
     inn.deliveriesThisOver = 0;
-    inn.currentBowler = over % BOWLERS_PER_SIDE; // next bowler; nobody bowls two overs in a row
+    inn.currentBowler = over % BOWLERS_PER_SIDE;
   }
 
   return { state: next, delivery };

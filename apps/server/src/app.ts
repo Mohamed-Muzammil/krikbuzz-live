@@ -18,20 +18,19 @@ export interface AppDeps {
   pool: pg.Pool;
   tokens: Tokens;
   bowlers?: Map<string, Bowl>;
-  ai?: AiGateway; // for chat
-  askAi?: AiGateway; // its own, so trouble with questions never affects chat
-  broadcast?: Broadcast; // sends a message to every fan of a match
+  ai?: AiGateway;
+  askAi?: AiGateway; // separate, so its failures never affect chat
+  broadcast?: Broadcast;
 }
 
-// Builds the app without starting it, so tests can call it directly.
 export function createApp({ pool, tokens, bowlers = new Map(), ai = new AiGateway([]), askAi = ai, broadcast = () => {} }: AppDeps) {
   const app = express();
 
-  app.disable("x-powered-by"); // don't advertise the framework
-  app.set("trust proxy", 1); // our reverse proxy tells us the caller's real address
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1); // behind a reverse proxy
   app.use(securityHeaders);
-  app.use(compression()); // text is sent at about a third of its size
-  app.use(express.json({ limit: "10kb" })); // small bodies only
+  app.use(compression());
+  app.use(express.json({ limit: "10kb" }));
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", authRouter(pool, tokens));
@@ -42,7 +41,6 @@ export function createApp({ pool, tokens, bowlers = new Map(), ai = new AiGatewa
 
   app.use(website());
 
-  // Anything we don't handle gets a clear JSON 404.
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });
   });

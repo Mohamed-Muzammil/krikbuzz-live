@@ -1,8 +1,4 @@
-// A seeded random number generator.
-// Same seed in = same numbers out, every time, on every machine.
-// That is what makes our pretend match repeatable (the "recorded dice" idea).
-
-/** mulberry32: a tiny, well known generator. Returns numbers from 0 (included) to 1 (not included). */
+/** mulberry32. The same seed always gives the same numbers, so a match can be repeated. */
 export function createRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -19,7 +15,6 @@ export interface Weighted<T> {
   weight: number;
 }
 
-/** Pick one item, where a bigger weight means it comes up more often. */
 export function pickWeighted<T>(random: () => number, items: readonly Weighted<T>[]): T {
   const total = items.reduce((sum, item) => sum + item.weight, 0);
   let roll = random() * total;

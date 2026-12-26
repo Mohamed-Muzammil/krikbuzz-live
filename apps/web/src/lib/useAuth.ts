@@ -24,7 +24,6 @@ export function useAuth(): Auth {
     setSession(null);
   }, []);
 
-  // Coming back later: ask the server if the saved token is still good.
   useEffect(() => {
     const token = readSaved(KEY);
     if (!token) return;

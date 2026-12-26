@@ -17,10 +17,10 @@ const password = z
   .max(128, "Password can have at most 128 characters");
 const name = z
   .string("Name is required")
-  .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim()) // one line, no control characters
+  .transform((text) => text.replace(/[\p{Cc}\s]+/gu, " ").trim())
   .pipe(z.string().max(50, "Name can have at most 50 characters"))
   .refine(hasVisibleText, "Name is required")
-  .refine((value) => !hasBlockedWord(value), "Please choose a friendlier name"); // everyone sees it in chat
+  .refine((value) => !hasBlockedWord(value), "Please choose a friendlier name");
 
 // Fields we don't list, such as "role", are dropped. Nobody can sign up as an admin.
 const signupBody = z.object({ email, password, name });
@@ -28,7 +28,7 @@ const loginBody = z.object({ email, password: z.string("Password is required").m
 
 export function authRouter(pool: pg.Pool, tokens: Tokens): Router {
   const router = Router();
-  const perAddress = new RateLimiter(120, 60_000); // hashing is slow, so don't let one address keep us busy
+  const perAddress = new RateLimiter(120, 60_000); // password hashing is expensive
   const wrongPasswords = new RateLimiter(10, 15 * 60_000);
 
   router.post(["/signup", "/login"], (req, _res, next) => {
@@ -59,7 +59,6 @@ export function authRouter(pool: pg.Pool, tokens: Tokens): Router {
     res.json({ token: await tokens.create(found!.user.id), user: found!.user });
   });
 
-  // Lets the website check a saved token when it opens.
   router.get("/me", requireUser(pool, tokens), (_req, res) => {
     res.json({ user: currentUser(res) });
   });

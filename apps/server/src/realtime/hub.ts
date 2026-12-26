@@ -1,7 +1,6 @@
-// Sends every ball to every fan, and replays missed balls to fans who reconnect.
 import type { BallEvent } from "../matches/types.js";
 
-/** The little we need from a WebSocket. Tests can pass a fake one. */
+/** The part of a WebSocket we use, so tests can pass a fake. */
 export interface FanSocket {
   readonly bufferedAmount: number;
   send(text: string): void;
@@ -14,7 +13,7 @@ interface SavedBall {
 }
 
 interface Room {
-  balls: SavedBall[]; // recent balls, oldest first
+  balls: SavedBall[];
   fans: Set<FanSocket>;
 }
 
@@ -24,7 +23,6 @@ const MAX_WAITING_BYTES = 1_000_000;
 export class Hub {
   private readonly rooms = new Map<string, Room>();
 
-  /** Open a match, with the balls already in the database. */
   open(matchId: string, balls: BallEvent[]): void {
     this.rooms.set(matchId, { balls: balls.map(toSaved), fans: new Set() });
   }
@@ -51,10 +49,10 @@ export class Hub {
     const room = this.rooms.get(ball.matchId);
     if (!room) return true;
     const last = room.balls.at(-1)?.seq;
-    if (last !== undefined && ball.seq <= last) return true; // already sent
+    if (last !== undefined && ball.seq <= last) return true;
     if (last !== undefined && ball.seq > last + 1) return false;
 
-    const saved = toSaved(ball); // turn into text once, not once per fan
+    const saved = toSaved(ball); // serialize once, not once per fan
     room.balls.push(saved);
     if (room.balls.length > MAX_BALLS) room.balls.shift();
     for (const fan of room.fans) this.send(room, fan, saved.text);
@@ -76,7 +74,7 @@ export class Hub {
     fan.send(JSON.stringify({ type: outOfRange ? "reset" : "state", matchId, firstSeq: first, lastSeq: last, serverTime: new Date().toISOString() }));
 
     if (since === null) {
-      const latest = room.balls.at(-1); // new fan: just show the current score
+      const latest = room.balls.at(-1);
       if (latest) fan.send(latest.text);
     } else {
       const from = since > last ? 0 : since;
@@ -85,7 +83,6 @@ export class Hub {
     room.fans.add(fan);
   }
 
-  /** Send something that isn't a ball, such as the leaderboard. Not kept for replay. */
   broadcast(matchId: string, message: object): void {
     const room = this.rooms.get(matchId);
     if (!room) return;
@@ -98,7 +95,7 @@ export class Hub {
   }
 
   private send(room: Room, fan: FanSocket, text: string): void {
-    // One very slow phone must not use up our memory. It can reconnect and catch up.
+    // A very slow client must not use up our memory. It can reconnect and catch up.
     if (fan.bufferedAmount > MAX_WAITING_BYTES) {
       room.fans.delete(fan);
       fan.terminate();

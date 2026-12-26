@@ -12,7 +12,6 @@ const ball = (seq: number, change: Partial<Ball> = {}, score: Partial<Ball["scor
 const wicket = (seq: number) => ball(seq, { wicket: { kind: "caught", playerOut: "A" } });
 const six = (seq: number) => ball(seq, { runsBatter: 6 });
 
-/** Remembers what was said. `end()` finishes the current line. */
 function setup() {
   const said: string[] = [];
   let done: (heard: boolean) => void = () => {};

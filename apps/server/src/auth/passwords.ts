@@ -1,8 +1,6 @@
 import { hash, verify } from "@node-rs/argon2";
 
-// Argon2id is slow and needs memory on purpose: that makes guessing millions of
-// passwords very expensive. A random salt is added, so equal passwords look different.
-const SETTINGS = { memoryCost: 19_456, timeCost: 2, parallelism: 1 }; // 19 MB, OWASP's advice
+const SETTINGS = { memoryCost: 19_456, timeCost: 2, parallelism: 1 }; // OWASP's minimum for Argon2id
 
 export function hashPassword(password: string): Promise<string> {
   return hash(password, SETTINGS);

@@ -50,7 +50,6 @@ const closeWebSockets = attachWebSocket(server, hub);
 
 let stopping = false;
 
-/** Prepare the database, then start the match. Keeps trying if the database is down. */
 async function startMatch(): Promise<void> {
   while (!stopping) {
     try {
@@ -70,10 +69,9 @@ async function startMatch(): Promise<void> {
 }
 void startMatch();
 
-/** In the background, and only on the server that bowls. */
 async function writeCommentary(): Promise<void> {
   if (providers.length === 0 || stopping) return;
-  if (!runner.isBowling) return void setTimeout(writeCommentary, 20_000).unref(); // not our turn yet
+  if (!runner.isBowling) return void setTimeout(writeCommentary, 20_000).unref();
   try {
     await commentary.writeAll(DEMO_SEEDS, () => !stopping && runner.isBowling);
   } catch (error) {
@@ -86,7 +84,7 @@ void ai.check();
 async function shutdown() {
   if (stopping) return;
   stopping = true;
-  setTimeout(() => process.exit(1), 8_000).unref(); // don't hang forever
+  setTimeout(() => process.exit(1), 8_000).unref();
   await runner.stop();
   closeWebSockets();
   await new Promise((resolve) => server.close(resolve));

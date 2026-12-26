@@ -1,9 +1,7 @@
-// The only file with SQL for users.
 import type pg from "pg";
 
 export type Role = "fan" | "admin";
 
-/** What we may show to the outside. Never includes the password hash. */
 export interface User {
   id: string;
   email: string;
@@ -13,7 +11,7 @@ export interface User {
 
 const PUBLIC = "id, email, name, role";
 
-/** Creates a fan. Returns undefined if the email is already taken. */
+/** Returns undefined if the email is already taken. */
 export async function createFan(pool: pg.Pool, email: string, name: string, passwordHash: string): Promise<User | undefined> {
   const { rows } = await pool.query<User>(
     `INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING ${PUBLIC}`,

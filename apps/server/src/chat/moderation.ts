@@ -9,7 +9,7 @@ export interface Verdict {
 }
 export type Moderate = (text: string) => Promise<Verdict>;
 
-const LIMITS = { eachMs: 1_500, totalMs: 2_500 }; // a fan is waiting
+const LIMITS = { eachMs: 1_500, totalMs: 2_500 };
 const REMEMBERED = 500;
 
 const RULES = `You check messages in a live cricket chat before other fans see them.
@@ -43,7 +43,7 @@ export function createModerator(ai: AiGateway): Moderate {
       verdict = { allowed: answer.value, by: answer.by };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
-      verdict = { allowed: false, by: "ai_refused" }; // too bad for the AI to even read
+      verdict = { allowed: false, by: "ai_refused" };
     }
     remembered.set(key, verdict);
     if (remembered.size > REMEMBERED) remembered.delete(remembered.keys().next().value!);

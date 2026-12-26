@@ -21,8 +21,8 @@ describe("rate limiter", () => {
     const limiter = new RateLimiter(5, 10_000);
     for (let i = 0; i < 5; i++) expect(limiter.take("a", i * 1_000)).toBe(0);
     expect(limiter.take("a", 5_000)).toBe(5_000);
-    expect(limiter.take("b", 5_000)).toBe(0); // other people aren't affected
-    expect(limiter.take("a", 10_001)).toBe(0); // the first one is now too old to count
+    expect(limiter.take("b", 5_000)).toBe(0);
+    expect(limiter.take("a", 10_001)).toBe(0);
   });
 });
 
@@ -42,7 +42,7 @@ describe.skipIf(!url)("login and roles", () => {
     await createMatchIfMissing(pool, matchId, 1, newMatch(DEMO_TEAMS));
   });
   beforeEach(() => {
-    app = createApp({ pool, tokens, bowlers: new Map([[matchId, () => playNextBall(pool, matchId)]]) }); // fresh limits
+    app = createApp({ pool, tokens, bowlers: new Map([[matchId, () => playNextBall(pool, matchId)]]) });
   });
   afterAll(() => pool.end());
 

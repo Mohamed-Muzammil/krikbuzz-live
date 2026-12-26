@@ -16,7 +16,6 @@ export type LineFor = (seed: number, position: number, ball: Delivery) => string
 
 const scripts = new Map<string, Outcome[]>();
 
-/** The script is always the same for a seed, so make it once and remember it. */
 function scriptFor(match: repo.MatchRow): Outcome[] {
   const key = `${match.seed}:${match.overs}`;
   let script = scripts.get(key);
@@ -38,7 +37,6 @@ export async function playNextBall(pool: pg.Pool, matchId: string, lineFor: Line
     if (!match) throw new Error(`match ${matchId} does not exist`);
     let script = scriptFor(match);
 
-    // Match over? Start the next one from ball one. seq keeps counting up.
     if (match.state.finished || match.script_position >= script.length) {
       match.loop += 1;
       match.seed = nextSeed(match.seed);
@@ -78,7 +76,6 @@ export async function playNextBall(pool: pg.Pool, matchId: string, lineFor: Line
   });
 }
 
-/** Lock, score and open overs. Same transaction as the ball, so they can't disagree. */
 async function updatePredictions(db: pg.PoolClient, ball: BallEvent, oversPerSide: number): Promise<void> {
   if (ball.delivery === 1) {
     await predictions.lockOver(db, ball.matchId, ball);
@@ -88,7 +85,6 @@ async function updatePredictions(db: pg.PoolClient, ball: BallEvent, oversPerSid
   if (endsInnings(ball, oversPerSide)) await predictions.voidRemainingOvers(db, ball.matchId, ball.loop, ball.innings);
 }
 
-/** Every over left in this innings, and the first over of the next one. */
 function upcomingOvers(ball: BallEvent, oversPerSide: number): OverId[] {
   const { loop, innings, over } = ball;
   const rest = Array.from({ length: oversPerSide - over }, (_, i) => ({ loop, innings, over: over + 1 + i }));

@@ -14,7 +14,6 @@ export function useLiveMatch(match: MatchSummary) {
   });
 
   useEffect(() => {
-    // Don't wait for the timer when the phone gets signal back or the tab is opened again.
     const wake = () => {
       if (document.visibilityState === "visible") live.connect();
     };

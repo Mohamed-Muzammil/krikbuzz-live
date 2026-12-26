@@ -1,21 +1,18 @@
-// The two ways to be heard: a sound file we made earlier, or the device's own voice.
 import type { Speaker } from "./voice";
 import { soundName, type VoiceId } from "./voice-files";
 
-/** An Indian English voice if there is one, then British, then any English. */
 export function pickVoice<V extends { lang: string }>(voices: readonly V[]): V | undefined {
   const lang = (voice: V) => voice.lang.replace("_", "-").toLowerCase(); // Android writes en_IN
   return ["en-in", "en-gb", "en"].map((wanted) => voices.find((voice) => lang(voice).startsWith(wanted))).find(Boolean);
 }
 
-const SILENT_MS = 8_000; // some voices load over the internet, so the first line can take a few seconds
-const STUCK_MS = 20_000; // some browsers forget to say that a line has ended
+const SILENT_MS = 8_000; // some voices load over the network
+const STUCK_MS = 20_000; // some browsers never report the end of a line
 
-/** The device reads the text itself. */
 export function deviceSpeaker(): Speaker & { allow: () => void } {
   const synth = window.speechSynthesis as SpeechSynthesis | undefined;
-  synth?.getVoices(); // some browsers only start loading voices when asked
-  let current: SpeechSynthesisUtterance | null = null; // kept, or Chrome may drop it halfway
+  synth?.getVoices(); // some browsers only load voices when asked
+  let current: SpeechSynthesisUtterance | null = null; // keep a reference, or Chrome may drop it halfway
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function stop() {
@@ -26,7 +23,7 @@ export function deviceSpeaker(): Speaker & { allow: () => void } {
 
   return {
     stop,
-    /** Call from a tap. iPhones only speak later if a tap has started something first. */
+    /** Must be called from a tap, or iPhones won't speak later. */
     allow: () => synth?.speak(new SpeechSynthesisUtterance("")),
     speak(text, done) {
       if (!synth) return void setTimeout(() => done(false));
@@ -38,7 +35,7 @@ export function deviceSpeaker(): Speaker & { allow: () => void } {
       line.rate = 1.15;
       current = line;
       const finish = (heard: boolean) => {
-        if (current !== line) return; // an old line, already replaced
+        if (current !== line) return;
         stop();
         done(heard);
       };
@@ -56,17 +53,16 @@ export function deviceSpeaker(): Speaker & { allow: () => void } {
 }
 
 export const PLAY_SPEED = 1.2; // most lines take 3 s to say, and a ball comes every 2.8 s
-const LATE_MS = 3_000; // on a slow connection, skip this line instead of falling behind
+const LATE_MS = 3_000;
 
-/** Plays the sound file for exactly this text. If there isn't one, or the fan chose the browser voice, the device reads it. */
 export function recordedSpeaker(options: {
-  audio: HTMLAudioElement; // always the same one: iPhones only allow the one that a tap has started
+  audio: HTMLAudioElement; // reused, because iPhones only allow the element a tap has started
   voice: () => VoiceId;
   has: (name: string) => boolean;
   fallback: Speaker;
 }): Speaker {
   const { audio, voice, has, fallback } = options;
-  let turn = 0; // goes up with every line, so late news about an old one is ignored
+  let turn = 0; // ignores late events from an older line
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function stop() {
@@ -93,7 +89,7 @@ export function recordedSpeaker(options: {
 
       const skip = once(() => {
         audio.pause();
-        done(true); // a slow moment, not a broken voice
+        done(true);
       });
       audio.onended = once(() => done(true));
       audio.onerror = readInstead;
@@ -103,7 +99,7 @@ export function recordedSpeaker(options: {
         timer = setTimeout(skip, STUCK_MS);
       };
       timer = setTimeout(skip, LATE_MS);
-      audio.defaultPlaybackRate = PLAY_SPEED; // a new src goes back to this speed
+      audio.defaultPlaybackRate = PLAY_SPEED; // setting src resets the speed to this
       audio.src = `/voice/${voice()}/${name}.mp3`;
       audio.play().catch(readInstead);
     },

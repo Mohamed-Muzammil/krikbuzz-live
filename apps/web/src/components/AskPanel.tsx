@@ -14,7 +14,7 @@ const VOICE_BUTTON: Record<VoiceQuestionState, string> = {
 interface Reply {
   key: number;
   question: string;
-  answer: string | null; // null while we wait
+  answer: string | null;
   failed: boolean;
 }
 
@@ -23,12 +23,12 @@ interface Props {
   user: User | null;
   token: string | null;
   onLogIn: () => void;
-  quiet: (on: boolean) => void; // pauses the commentary
+  quiet: (on: boolean) => void;
 }
 
 export function AskPanel({ match, user, token, onLogIn, quiet }: Props) {
   const [question, setQuestion] = useState("");
-  const [replies, setReplies] = useState<Reply[]>([]); // newest first
+  const [replies, setReplies] = useState<Reply[]>([]);
   const nextKey = useRef(1);
   const voice = useVoiceQuestion({ ask: send, onHearing: setQuestion, quiet });
 
@@ -38,7 +38,6 @@ export function AskPanel({ match, user, token, onLogIn, quiet }: Props) {
     void send(text);
   }
 
-  /** Shows the question and its answer. Also returns the answer, to read it aloud. */
   async function send(text: string): Promise<string> {
     const key = nextKey.current++;
     const finish = (answer: string, failed: boolean) => setReplies((old) => old.map((r) => (r.key === key ? { ...r, answer, failed } : r)));

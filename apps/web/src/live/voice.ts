@@ -1,17 +1,16 @@
-// Reads the commentary aloud, like radio. A ball comes every 2.8 s and many lines take longer
-// than that to say, so it never tries to read everything: big moments first, and an ordinary
-// ball is skipped when a newer one is already here.
+// Reads commentary aloud. Lines often take longer than the 2.8 s between balls,
+// so big moments go first and ordinary balls may be skipped.
 import type { Ball } from "./liveMatch";
 
-/** Says one text and calls `done` when it ends, with false if nothing was heard. Starting a new one stops the old one. */
+/** `done` gets false if nothing was heard. Speaking again stops the previous line. */
 export interface Speaker {
   speak: (text: string, done: (heard: boolean) => void) => void;
   stop: () => void;
 }
 
 const ORDINARY = 0;
-const BIG = 1; // four, six, or the end of an over
-const HUGE = 2; // wicket, end of an innings, result
+const BIG = 1;
+const HUGE = 2;
 
 export const HELLO = "Voice commentary is on.";
 
@@ -20,7 +19,6 @@ interface Line {
   size: number;
 }
 
-/** What to say about a ball. Only uses that ball's data and its checked commentary line. */
 export function lineFor(ball: Ball, oversPerSide: number): Line {
   const { runs, wickets, overs, target, result } = ball.scoreAfter;
   const { battingTeam: team, commentary } = ball;
@@ -47,10 +45,10 @@ export class VoiceCommentary {
   constructor(
     private readonly speaker: Speaker,
     private readonly oversPerSide: number,
-    private readonly onProblem: () => void = () => {}, // two lines in a row could not be heard
+    private readonly onProblem: () => void = () => {},
   ) {}
 
-  /** Call this straight from a tap: phones only allow sound that a tap has started. */
+  /** Must be called from a tap, or phones block the sound. */
   start(latest: Ball | undefined) {
     this.on = true;
     this.paused = false;
@@ -66,7 +64,6 @@ export class VoiceCommentary {
     this.speaker.stop();
   }
 
-  /** Be quiet for a moment, for example while the fan asks a question. Goes on with the next ball. */
   pause(on: boolean) {
     if (!this.on || this.paused === on) return;
     this.paused = on;
@@ -84,9 +81,9 @@ export class VoiceCommentary {
     if (!this.now) return this.say(line);
     if (line.size === HUGE && this.now.size === ORDINARY) {
       this.waiting = this.waiting.filter((l) => l.size !== ORDINARY);
-      if (this.waiting.length === 0) return this.say(line); // a wicket can't wait for a dot ball
+      if (this.waiting.length === 0) return this.say(line);
     }
-    if (line.size === ORDINARY && this.waiting.some((l) => l.size !== ORDINARY)) return; // already behind
+    if (line.size === ORDINARY && this.waiting.some((l) => l.size !== ORDINARY)) return;
     this.waiting = [...this.waiting.filter((l) => l.size !== ORDINARY), line];
     if (this.waiting.length > 2) {
       const smallest = Math.min(...this.waiting.map((l) => l.size));
@@ -97,7 +94,7 @@ export class VoiceCommentary {
   private say(line: Line) {
     this.now = line;
     this.speaker.speak(line.text, (heard) => {
-      if (this.now !== line) return; // it was cut short by a bigger moment
+      if (this.now !== line) return;
       this.now = null;
       this.silentInARow = heard ? 0 : this.silentInARow + 1;
       if (this.silentInARow >= 2) {

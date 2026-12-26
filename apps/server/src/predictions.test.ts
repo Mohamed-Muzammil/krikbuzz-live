@@ -82,12 +82,12 @@ describe.skipIf(!url)("predictions", () => {
     (await ballsSince(pool, matchId, 0)).filter((b) => b.loop === 1 && b.innings === innings && b.over === over).reduce((n, b) => n + b.runsBatter + b.extraRuns, 0);
 
   it("a guess is saved, locked when the over starts, and scored when it ends", async () => {
-    await playNextBall(pool, matchId); // over 1 has started
+    await playNextBall(pool, matchId);
     const [a, b, c] = [await newFan("Asha"), await newFan("Bala"), await newFan("Chitra")];
     expect((await a.guess(1, 2, "0-5")).status).toBe(201);
     expect((await b.guess(1, 2, "6-10")).status).toBe(201);
     expect((await c.guess(1, 2, "11+")).status).toBe(201);
-    expect(await board()).toEqual([]); // no points before the over is done
+    expect(await board()).toEqual([]);
 
     await playUntil((ball) => ball.over === 2);
     const late = await (await newFan()).guess(1, 2, "0-5");
@@ -119,7 +119,7 @@ describe.skipIf(!url)("predictions", () => {
     const ball = await pool.connect();
     await ball.query("BEGIN");
     await ball.query("UPDATE over_windows SET status = 'locked' WHERE match_id = $1 AND loop = 1 AND innings = 1 AND over_no = 2", [matchId]);
-    const guess = fan.guess(1, 2, "11+").then((r) => r); // starts now, has to wait
+    const guess = fan.guess(1, 2, "11+").then((r) => r);
     await new Promise((resolve) => setTimeout(resolve, 150));
     await ball.query("COMMIT");
     ball.release();
@@ -145,7 +145,7 @@ describe.skipIf(!url)("predictions", () => {
     await playNextBall(pool, matchId);
     expect((await fan.guess(2, 1, "6-10")).status).toBe(201);
     await playUntil((ball) => ball.innings === 2);
-    expect((await fan.guess(1, 1, "0-5")).status).toBe(201); // over 1 of the next match
+    expect((await fan.guess(1, 1, "0-5")).status).toBe(201);
     expect((await fan.mine())[0]).toMatchObject({ loop: 2, innings: 1, over: 1, status: "open" });
     await playUntil((ball) => ball.loop === 2 && endsOver(ball, OVERS));
     expect((await fan.mine()).map((p: any) => p.status)).toEqual(["settled", "settled"]);

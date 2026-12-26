@@ -1,4 +1,3 @@
-// The only file with SQL for chat.
 import type pg from "pg";
 import type { ChatMessage } from "./types.js";
 
@@ -12,7 +11,6 @@ export async function saveMessage(pool: pg.Pool, matchId: string, user: { id: st
   return { id: rows[0].id, userId: user.id, name: user.name, text, sentAt: rows[0].sent_at.toISOString() };
 }
 
-/** The last 50 messages, oldest first. */
 export async function recentMessages(pool: pg.Pool, matchId: string): Promise<ChatMessage[]> {
   const { rows } = await pool.query(
     `SELECT c.id, c.user_id, u.name, c.text, c.sent_at

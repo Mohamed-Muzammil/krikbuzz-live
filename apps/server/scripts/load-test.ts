@@ -8,7 +8,7 @@ import { WebSocket } from "ws";
 const [address = "ws://localhost:3000", fanCount = "50", seconds = "40"] = process.argv.slice(2);
 
 const fans = Array.from({ length: Number(fanCount) }, () => ({ seqs: [] as number[], ws: null as WebSocket | null, drops: 0 }));
-const firstSeen = new Map<number, number>(); // seq -> when the first fan got it
+const firstSeen = new Map<number, number>();
 const delays: number[] = []; // server time to fan, before correcting for the clocks
 let bestPing = Infinity;
 let clockGap = 0; // how far the server's clock is ahead of ours, from the fastest ping

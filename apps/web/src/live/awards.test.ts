@@ -15,7 +15,7 @@ describe("points pop-up", () => {
 
   it("stays quiet when nothing new was scored", () => {
     expect(newAward([guess(8, 10, 7)], [guess(8, 10, 7), guess(9, null)])).toBeNull();
-    expect(newAward([], [guess(8, 10, 7)])).toBeNull(); // scored before we opened the page
+    expect(newAward([], [guess(8, 10, 7)])).toBeNull();
   });
 
   it("adds up several overs into one pop-up", () => {

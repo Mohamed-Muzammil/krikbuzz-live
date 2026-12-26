@@ -10,7 +10,6 @@ import * as repo from "../matches/match.repo.js";
 import { parseSeq } from "../matches/seq.js";
 import type { BallEvent } from "../matches/types.js";
 
-/** Bowls one extra ball in a match right now and sends it to fans. */
 export type Bowl = () => Promise<BallEvent>;
 
 const simulateBody = z.object({ balls: z.int("balls must be a whole number").min(1, "balls must be 1 to 6").max(6, "balls must be 1 to 6").default(1) });
@@ -51,7 +50,7 @@ export function matchesRouter(pool: pg.Pool, tokens: Tokens, bowlers: Map<string
     res.json({ balls: await repo.ballsSince(pool, req.params.id, since) });
   });
 
-  // Admin only: bowl 1 to 6 balls right now. Uses the same path as the clock, so order is kept.
+  // Uses the same path as the clock, so the ball order is kept.
   router.post("/:id/simulate", requireUser(pool, tokens), requireAdmin, async (req, res) => {
     const { balls: count } = simulateBody.parse(req.body ?? {});
     const bowl = bowlers.get(String(req.params.id));

@@ -1,5 +1,3 @@
-// Every call to our server goes through here.
-
 export interface MatchSummary {
   id: string;
   teams: string[];

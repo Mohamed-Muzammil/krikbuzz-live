@@ -5,13 +5,13 @@ import { AiError, type Problem, type Provider, type Question } from "./providers
 const MINUTE = 60_000;
 
 interface Limits {
-  eachMs: number; // for one service
-  totalMs: number; // for all of them together
+  eachMs: number;
+  totalMs: number;
 }
 
 export interface Answer<T> {
   value: T;
-  by: string; // which service answered
+  by: string;
 }
 
 export class AiGateway {
@@ -19,8 +19,8 @@ export class AiGateway {
   private readonly failuresInARow = new Map<string, number>();
 
   constructor(
-    private readonly providers: Provider[], // tried in this order
-    private readonly label = "AI", // for the logs
+    private readonly providers: Provider[],
+    private readonly label = "AI",
   ) {}
 
   /** `read` turns the reply into what we need, or null if the reply makes no sense. */
@@ -33,14 +33,14 @@ export class AiGateway {
       try {
         const text = await provider.ask(question, AbortSignal.timeout(Math.min(limits.eachMs, timeLeft)));
         const value = read(text);
-        this.failuresInARow.delete(provider.name); // it did answer, so it isn't broken
+        this.failuresInARow.delete(provider.name);
         if (value === null) {
           console.warn(`${this.label}: ${provider.name} gave an answer we can't use`);
           continue;
         }
         return { value, by: provider.name };
       } catch (error) {
-        if (error instanceof AiError && error.problem === "refused") throw error; // it did answer: "I won't read this"
+        if (error instanceof AiError && error.problem === "refused") throw error; // a refusal is an answer, not an outage
         this.failed(provider.name, error);
       }
     }
