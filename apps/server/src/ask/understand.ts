@@ -6,7 +6,7 @@ import { AiError } from "../ai/providers.js";
 import type { Team } from "../engine/types.js";
 import { type Asked, type Intent, INTENTS } from "./answers.js";
 
-const LIMITS = { eachMs: 2_500, totalMs: 4_000 };
+const LIMITS = { eachMs: 1_800, totalMs: 4_000 }; // most answers take under 1 s, so ask the next service early
 const REMEMBERED = 500;
 
 const clean = (text: string) =>
@@ -86,6 +86,7 @@ Examples:
 who's smashing it the most? -> top_scorer|-|-|-
 is Kabir still in? -> batter|Kabir Sethi|-|-
 kitna score hua hai -> score|-|-|-
+what are the Hawks on right now -> score|-|-|-
 runs in the 5th over of the first innings -> over|-|1|5
 who will win? -> cannot_answer|-|-|-`;
 }

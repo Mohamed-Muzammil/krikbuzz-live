@@ -18,7 +18,10 @@ export class AiGateway {
   private readonly restUntil = new Map<string, number>();
   private readonly failuresInARow = new Map<string, number>();
 
-  constructor(private readonly providers: Provider[]) {}
+  constructor(
+    private readonly providers: Provider[], // tried in this order
+    private readonly label = "AI", // for the logs
+  ) {}
 
   /** `read` turns the reply into what we need, or null if the reply makes no sense. */
   async ask<T>(question: Question, limits: Limits, read: (text: string) => T | null): Promise<Answer<T> | null> {
@@ -63,7 +66,7 @@ export class AiGateway {
     this.failuresInARow.set(name, failures);
     const rest = { busy: 1.5 * MINUTE, daily_limit: 60 * MINUTE, wrong_key: 60 * MINUTE, refused: 0, failed: failures >= 3 ? 5 * MINUTE : 0 }[problem];
     if (rest > 0) this.restUntil.set(name, Date.now() + rest);
-    console.warn(`AI: ${name} failed (${problem}: ${reason(error)})${rest > 0 ? `, resting for ${rest / MINUTE} min` : ""}`);
+    console.warn(`${this.label}: ${name} failed (${problem}: ${reason(error)})${rest > 0 ? `, resting for ${rest / MINUTE} min` : ""}`);
   }
 }
 

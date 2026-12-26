@@ -22,13 +22,15 @@ const config = loadConfig();
 const pool = createPool(config.databaseUrl, config.databaseCaCert);
 const hub = new Hub();
 
-// Tried in this order.
 const providers: Provider[] = [];
 if (config.cloudflare) providers.push(cloudflare(config.cloudflare.accountId, config.cloudflare.token));
 if (config.geminiKey) providers.push(gemini(config.geminiKey));
+// Fans who are waiting use Cloudflare first. Background commentary uses Gemini first, so the
+// two don't slow each other down. Each is still the backup for the other.
 const ai = new AiGateway(providers);
+const backgroundAi = new AiGateway([...providers].reverse(), "AI for commentary");
 
-const commentary = new CommentaryWriter(pool, ai);
+const commentary = new CommentaryWriter(pool, backgroundAi);
 const runner = new MatchRunner(pool, hub, DEMO_MATCH, { lineFor: commentary.lineFor });
 
 const app = createApp({

@@ -106,12 +106,12 @@ export function answer(asked: Asked, state: MatchState, balls: BallEvent[]): str
     case "batting_now": {
       if (state.finished) return `The match is over. ${state.result}.`;
       const [striker, other] = [current.batters[current.striker]!, current.batters[current.nonStriker]!];
-      return `${batterText(striker)} is facing. ${batterText(other)} is at the other end.`;
+      return `${striker.name} is facing, on ${striker.runs} from ${some(striker.balls, "ball")}. ${other.name} is at the other end, on ${other.runs} from ${some(other.balls, "ball")}.`;
     }
 
     case "bowling_now":
       if (state.finished) return `The match is over. ${state.result}.`;
-      return `${bowlerText(current.bowlers[current.currentBowler]!)} is bowling for ${current.bowlingTeam}.`;
+      return `${current.bowlers[current.currentBowler]!.name} is bowling for ${current.bowlingTeam}. So far: ${bowlerText(current.bowlers[current.currentBowler]!)}.`;
 
     case "partnership": {
       if (state.finished) return `The match is over. ${state.result}.`;

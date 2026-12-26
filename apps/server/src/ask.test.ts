@@ -89,6 +89,12 @@ describe("answers", () => {
     }
   });
 
+  it("says who is batting and bowling in proper sentences", () => {
+    const start = playTo(0);
+    expect(ask({ intent: "batting_now" }, start)).toBe("Aarav Kulkarni is facing, on 0 from 0 balls. Dev Malhotra is at the other end, on 0 from 0 balls.");
+    expect(ask({ intent: "bowling_now" }, start)).toMatch(/^Neel Chawla is bowling for Valley Vipers\. So far: /);
+  });
+
   it("says so when something hasn't happened", () => {
     const out = all.state.innings[0]!.batters.find((b) => b.out)!;
     expect(ask({ intent: "batter", player: out.name })).toContain("and is out");
@@ -182,6 +188,8 @@ describe("commentary", () => {
       ["Another wide ball from Krish Bhalla!", ball({ extraType: "wide", extraRuns: 1, legal: false })],
       ["Krish Bhalla finishes the over with a dot ball.", ball()],
       ["Kabir Sethi defends that one well.", ball()],
+      ["Kabir Sethi gets off the mark with a quick single.", ball({ runsBatter: 1 })],
+      ["Nothing for Kabir Sethi as Krish Bhalla strikes.", ball()],
       ["Ok", ball()],
       [`Kabir Sethi waits ${"and waits ".repeat(20)}`, ball()],
     ];

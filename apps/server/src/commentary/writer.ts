@@ -50,11 +50,12 @@ export function readLines(text: string): Map<number, string> | null {
 
 export class CommentaryWriter {
   private readonly ready = new Map<string, string>();
+  private readonly speed = new Map<string, { calls: number; ms: number }>(); // per AI service
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly ai: AiGateway,
-    private readonly pauseMs = 2_000, // leaves room for chat and questions
+    private readonly pauseMs = 4_000, // stays under the free limit per minute
   ) {}
 
   /** Get everything written earlier, so a restart costs no AI at all. */
@@ -82,6 +83,7 @@ export class CommentaryWriter {
       }
     }
     console.log(`Commentary: ${this.ready.size} of ${total} lines are written by AI`);
+    for (const [name, { calls, ms }] of this.speed) console.log(`Commentary: ${name} wrote ${calls} overs, ${Math.round(ms / calls)} ms each`);
   }
 
   private missingOvers(seed: number, deliveries: Delivery[]): Job[][] {
@@ -96,7 +98,12 @@ export class CommentaryWriter {
 
   private async writeOver(seed: number, jobs: Job[]): Promise<void> {
     const user = JSON.stringify(jobs.map(({ ball }, i) => ({ ball: i + 1, bowler: ball.bowler, batter: ball.batter, happened: whatHappened(ball) })));
+    const started = Date.now();
     const answer = await this.ai.ask({ system: RULES, user, maxTokens: 60 * jobs.length, temperature: 0.8 }, LIMITS, readLines).catch(() => null);
+    if (answer) {
+      const { calls, ms } = this.speed.get(answer.by) ?? { calls: 0, ms: 0 };
+      this.speed.set(answer.by, { calls: calls + 1, ms: ms + Date.now() - started });
+    }
     for (const [i, { position, ball }] of jobs.entries()) {
       const line = checkLine(answer?.value.get(i + 1) ?? "", ball);
       if (!line) continue;

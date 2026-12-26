@@ -126,6 +126,13 @@ const MIGRATIONS = [
       DELETE FROM commentary;
     `,
   },
+  {
+    id: "007_wrong_commentary",
+    sql: `
+      -- The check now refuses these claims, so lines that already have them are written again.
+      DELETE FROM commentary WHERE line ~* '(off the mark|strikes|breakthrough|account|first (run|ball|boundary|wicket))';
+    `,
+  },
 ];
 
 /** Bring the database up to date. Safe to run on every start. */

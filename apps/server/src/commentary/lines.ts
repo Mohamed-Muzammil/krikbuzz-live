@@ -25,6 +25,7 @@ const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   { words: /\bfour\b/i, isTrue: (b) => b.runsBatter === 4 },
   { words: /\b(boundary|boundaries|fence|ropes?)\b/i, isTrue: (b) => b.runsBatter === 4 || b.runsBatter === 6 },
   { words: /\b(out|wicket|gone|departs?|dismiss\w*|walks? back)\b/i, isTrue: (b) => b.wicket !== null },
+  { words: /\bstrikes\b|\bbreakthrough\b/i, isTrue: (b) => b.wicket !== null },
   { words: /\b(caught|catch|catches)\b/i, isTrue: (b) => b.wicket?.kind === "caught" },
   { words: /\b(bowled|stumps?|timber|castled)\b/i, isTrue: (b) => b.wicket?.kind === "bowled" },
   { words: /\b(lbw|leg before|plumb)\b/i, isTrue: (b) => b.wicket?.kind === "lbw" },
@@ -38,7 +39,7 @@ const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   { words: /\bsingles?\b/i, isTrue: (b) => b.runsBatter === 1 },
   { words: /\bone run\b/i, isTrue: (b) => b.runsBatter + b.extraRuns === 1 },
   // About other balls. Each line must stand on its own ball.
-  { words: /\b(another|again|back[ -]to[ -]back|consecutive|in a row|(this|the|an) over|next ball|last ball|previous)\b/i, isTrue: () => false },
+  { words: /\b(another|again|back[ -]to[ -]back|consecutive|in a row|(this|the|an) over|next ball|last ball|previous|off the mark|opens? (his|her|their|the) account|first (run|runs|ball|boundary|wicket))\b/i, isTrue: () => false },
   // Not in our data at all, so always made up.
   {
     words:

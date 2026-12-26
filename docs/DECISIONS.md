@@ -64,6 +64,7 @@ The choices I've made so far, and why. I add to this as I go.
 ## 15. Commentary is written before it's needed
 **Decision:** a background job sends the AI one over at a time and saves one line per ball. The three matches repeat, so each line is written once and reused. The match never waits: a ball uses the line that is ready, or a plain line from our own code.
 **No made-up facts:** the AI only sees who bowled, who batted and what happened. Before a line is saved, code checks it. Digits, players who weren't involved, invented details such as shot names, or "six" when it wasn't a six all mean the line is thrown away and tried again, up to three times.
+**Kept apart from fans:** commentary uses Gemini first, while chat and questions use Cloudflare first, so background work doesn't slow down a waiting fan. Each service is still the backup for the other.
 **Known limit:** the check can't catch every wrong idea, for example a line that praises the wrong player.
 
 ## 16. Ask the match: AI understands, code answers
