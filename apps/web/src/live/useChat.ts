@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage } from "../../../server/src/chat/types";
 import { api, type MatchSummary } from "../lib/api";
 import type { Status } from "./liveMatch";
@@ -15,7 +15,10 @@ export function useChat(match: MatchSummary, token: string | null, status: Statu
   const [loaded, setLoaded] = useState<ChatMessage[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<{ key: number; text: string }[]>([]); // shown right away, while the server checks them
+  const nextKey = useRef(1);
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
   const [error, setError] = useState("");
   const [readUpTo, setReadUpTo] = useState<number | null>(null);
   const path = `/matches/${encodeURIComponent(match.id)}/chat`;
@@ -50,17 +53,25 @@ export function useChat(match: MatchSummary, token: string | null, status: Statu
   }
 
   async function send() {
-    if (!draft.trim() || sending) return;
-    setSending(true);
+    const text = draft.trim();
+    if (!text) return;
+    const key = nextKey.current++;
+    setSending((old) => [...old, { key, text }]);
+    setDraft("");
     setError("");
     try {
-      const { message } = await api<{ message: ChatMessage }>(path, { body: { text: draft }, token });
+      const { message } = await api<{ message: ChatMessage }>(path, { body: { text }, token });
       setLoaded((old) => mergeMessages(old ?? [], [message]));
-      setDraft("");
-    } catch (error) {
-      setError((error as Error).message); // the text stays, so the fan can change it
+    } catch (problem) {
+      const reason = (problem as Error).message;
+      // Give the text back so the fan can change it, unless they are already typing the next one.
+      if (latestDraft.current) setError(`Not sent: "${text}". ${reason}`);
+      else {
+        setDraft(text);
+        setError(reason);
+      }
     }
-    setSending(false);
+    setSending((old) => old.filter((message) => message.key !== key));
   }
 
   return { messages, failed, reload: load, unread, draft, type, send, sending, error };

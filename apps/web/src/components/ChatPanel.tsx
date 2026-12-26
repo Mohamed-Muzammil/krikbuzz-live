@@ -21,17 +21,21 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
   // Follow new messages, unless the fan scrolled up to read older ones.
   useEffect(() => {
     if (isOpen && atBottom.current && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [messages, isOpen]);
+  }, [messages, sending, isOpen]);
+
+  useEffect(() => {
+    if (error) input.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   function onScroll() {
     const box = list.current!;
     atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   }
 
-  async function onSubmit(event: React.FormEvent) {
+  function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     atBottom.current = true;
-    await chat.send();
+    void chat.send();
     input.current?.focus();
   }
 
@@ -49,7 +53,7 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
           ) : (
             <p className="hint">Loading…</p>
           )
-        ) : messages.length === 0 ? (
+        ) : messages.length + sending.length === 0 ? (
           <p className="hint">No messages yet. Say hello to the other fans!</p>
         ) : (
           messages.map((m) => (
@@ -61,8 +65,20 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
             </div>
           ))
         )}
+        {sending.map((m) => (
+          <div key={`sending-${m.key}`} className="message mine sending">
+            <p className="who">
+              <b>You</b> Sending…
+            </p>
+            <p>{m.text}</p>
+          </div>
+        ))}
       </div>
 
+      {/* Above the input, because the phone's keyboard covers what is below it. */}
+      <p id="chat-error" className="chat-error" role="alert">
+        {error}
+      </p>
       {user ? (
         <form className="chat-form" onSubmit={onSubmit}>
           <label className="sr-only" htmlFor="chat-text">
@@ -79,8 +95,9 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
             enterKeyHint="send"
             aria-describedby="chat-error"
           />
-          <button type="submit" className="button primary" disabled={sending || !draft.trim()}>
-            {sending ? "Sending" : "Send"}
+          {/* Pressing the button must not take focus from the text, or the phone's keyboard closes and opens again. */}
+          <button type="submit" className="button primary" onMouseDown={(event) => event.preventDefault()} aria-disabled={!draft.trim()}>
+            Send
           </button>
         </form>
       ) : (
@@ -88,9 +105,6 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
           Log in to chat
         </button>
       )}
-      <p id="chat-error" className="chat-error" role="alert">
-        {error}
-      </p>
     </section>
   );
 }
