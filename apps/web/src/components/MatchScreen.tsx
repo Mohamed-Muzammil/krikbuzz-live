@@ -6,6 +6,7 @@ import type { Ball } from "../live/liveMatch";
 import type { LeaderboardRow } from "../live/usePredictions";
 import { useChat } from "../live/useChat";
 import { useLiveMatch } from "../live/useLiveMatch";
+import { useVoice } from "../live/useVoice";
 import { usePredictions } from "../live/usePredictions";
 import { AskPanel } from "./AskPanel";
 import { AwardPopup } from "./AwardPopup";
@@ -39,6 +40,7 @@ export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
   const latest = balls.at(-1);
   const predictions = usePredictions(match, auth.token, latest, leaderboard);
   const chat = useChat(match, auth.token, status, liveChat, tab === "chat");
+  const voice = useVoice(latest, match.overs);
   const overs = toOvers(balls);
   const { next, guess } = predictions;
 
@@ -57,7 +59,7 @@ export function MatchScreen({ match, auth, onLogIn, onStanding }: Props) {
       </p>
       <div className="board-column">
         <Scoreboard match={match} ball={latest} over={overs[0]} />
-        <ConnectionBar status={status} recovered={recovered} onDrop={() => live.goOffline(10_000)} />
+        <ConnectionBar status={status} recovered={recovered} onDrop={() => live.goOffline(10_000)} voice={voice} />
         {auth.user?.role === "admin" && <AdminTools matchId={match.id} token={auth.token} />}
       </div>
       <Tabs

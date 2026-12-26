@@ -71,3 +71,9 @@ The choices I've made so far, and why. I add to this as I go.
 **Decision:** the AI only turns a question into one item from a fixed list, for example "top scorer" or "over 5 of the first innings". Our code then works out the answer from the saved balls and writes the sentence. Common questions skip the AI completely.
 **Why:** the AI never sees the score and never writes the answer, so it can't invent a number, and "ignore your rules" can't make it say something else. If the data can't answer, the reply says so.
 **Trade-off:** it can't chat freely, and a new kind of question needs a new item in the list.
+
+## 17. Voice commentary is done by the fan's own device
+**Decision:** the browser's built-in voice reads the same checked commentary lines. It is off until the fan taps the button.
+**Why:** it costs nothing, needs no key, adds no work for our server, and can't say anything the screen doesn't.
+**Keeping up:** a ball comes every 2.5 seconds, and many lines take longer to say. So ordinary balls are skipped when the voice is behind, and a wicket can cut into an ordinary line.
+**Trade-off:** the sound depends on the device, and it stops if the phone is locked. The app asks the phone to keep the screen on while the voice is on.

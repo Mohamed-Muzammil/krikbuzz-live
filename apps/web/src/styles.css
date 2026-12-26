@@ -87,6 +87,7 @@ body { min-width: 320px; line-height: 1.4; }
 
 .connection, .admin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; background: var(--sheet); border-bottom: 1px solid var(--line); }
 .status { flex: 1 1 8rem; }
+.voice-problem { flex-basis: 100%; }
 .status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--ink-dim); }
 .status.live::before { background: #1d8a4e; }
 .status.offline::before { background: var(--red); }

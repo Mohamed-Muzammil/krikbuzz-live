@@ -1,4 +1,5 @@
 import type { Snapshot, Status } from "../live/liveMatch";
+import type { VoiceState } from "../live/useVoice";
 
 const TEXT: Record<Status, string> = {
   connecting: "Connecting…",
@@ -11,9 +12,10 @@ interface Props {
   status: Status;
   recovered: Snapshot["recovered"];
   onDrop: () => void;
+  voice: { state: VoiceState; toggle: () => void };
 }
 
-export function ConnectionBar({ status, recovered, onDrop }: Props) {
+export function ConnectionBar({ status, recovered, onDrop, voice }: Props) {
   const count = recovered ? recovered.to - recovered.from + 1 : 0;
   return (
     <section className="connection" aria-label="Connection">
@@ -26,9 +28,19 @@ export function ConnectionBar({ status, recovered, onDrop }: Props) {
           </strong>
         )}
       </p>
+      {voice.state !== "unavailable" && (
+        <button type="button" className={`button ${voice.state === "on" ? "primary" : ""}`} onClick={voice.toggle}>
+          {voice.state === "on" ? "Stop voice" : "Hear commentary"}
+        </button>
+      )}
       <button type="button" className="button" onClick={onDrop} disabled={status !== "live"}>
         Lose network for 10 s
       </button>
+      {voice.state === "problem" && (
+        <p className="voice-problem" role="alert">
+          This browser can't read aloud right now. Check that your device has an English voice, then try again.
+        </p>
+      )}
     </section>
   );
 }
