@@ -20,7 +20,7 @@ Two free services are used, Cloudflare Workers AI and Gemini. Each is the backup
 
 ## Commentary voice
 
-**How the sounds are made.** Every sentence was turned into speech once, on a laptop, with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model (Apache 2.0). There are two voices, Man and Woman, with 731 sounds each. Fans can also pick **Browser voice**: the device reads every line itself, which needs no downloads from us but sounds more robotic.
+**How the sounds are made.** Every sentence was turned into speech once, on a laptop, with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model (Apache 2.0). There are two voices, Man and Woman, with over 700 sounds each. Fans can also pick **Browser voice**: the device reads every line itself, which needs no downloads from us but sounds more robotic.
 
 **Where they are kept.** The text is in the database. The sounds are small MP3 files in `apps/web/public/voice`, about 28 MB in total, and are served with the website. A phone only downloads the lines it plays.
 
@@ -31,6 +31,15 @@ Two free services are used, Cloudflare Workers AI and Gemini. Each is the backup
 **Why the voice is a little fast.** The brief asks for a ball at least every 3 seconds, without a stop. We bowl every 2.8 seconds, so a small delay can't break that rule. But a line takes about 3 seconds to say, and one with the score takes about 7. So the sounds play at 1.2x speed, and an ordinary ball is skipped if the voice is behind. More than 8 in 10 balls are spoken, and nearly every wicket, six and four.
 
 **In a real match.** Real cricket has a much longer gap between balls, plus breaks between overs. The voice could then play at normal speed and say every line. The lines would also be new each time, so the speech would be made on a server once per ball and sent to every fan. That part is not built.
+
+**Pros and cons of making the sounds in advance**
+
+| Pros | Cons |
+|---|---|
+| Sounds natural, and costs nothing to run | New lines use the device's voice until their sounds are made |
+| Works the same on every device that can play MP3 | Adds about 28 MB to the project |
+| No extra work for our small server | About 2 in 10 balls are not spoken in this demo, because balls come every 2.8 seconds. Their text is always on the screen |
+| Can never say something different from the text | Only suits matches that repeat. A real match needs speech made live |
 
 ## When something fails
 
@@ -46,3 +55,5 @@ Two free services are used, Cloudflare Workers AI and Gemini. Each is the backup
 - The check on commentary can't catch every wrong idea, for example a line that praises the wrong player.
 - The AI can miss a hidden insult in chat.
 - The device's own voice sounds more robotic than the recorded ones.
+
+The other ways I could have done this, and why I didn't, are in [OPTIONS.md](OPTIONS.md).

@@ -1,11 +1,11 @@
 # Decisions
 
-The choices I've made so far, and why. I add to this as I go.
+The choices I made, and why. The other options I compared, with pros and cons, are in [OPTIONS.md](OPTIONS.md).
 
 ## 1. The match: three seeded scripts that take turns
 **Decision:** the `demo` match plays three scripts one after another, forever. Each script is made from a fixed seed, and I picked the three from 3,000 because they are fun to watch: a last-ball win, a high-scoring game and a 1-run win. The current seed is saved with the score, so a restart carries on with the same match.
 **Why:** a seed gives the same match every time. I know the correct score at every point, so I can test against it and reproduce bugs. Commentary can be written once per ball and reused on every loop, which keeps AI use inside free limits.
-**Trade-off:** the same match comes back after about 30 minutes. A new match every time would avoid that, but then commentary would have to be written all day and could run out of free AI use. Outcomes are weighted (dots and singles common, fives rare) so it still feels real.
+**Trade-off:** the same match comes back after about 35 minutes. A new match every time would avoid that, but then commentary would have to be written all day and could run out of free AI use. Outcomes are weighted (dots and singles common, fives rare) so it still feels real.
 
 ## 2. One ball counter for the whole match
 **Decision:** every delivery gets a `seq` number: 1, 2, 3 … It never resets, not per over, not when the match loops, not after a restart.
@@ -20,8 +20,8 @@ The choices I've made so far, and why. I add to this as I go.
 **Why:** no invented numbers, no AI-written SQL that could be wrong or harmful, and a fixed set of queries I can test.
 
 ## 5. Free AI only
-**Decision:** Cloudflare Workers AI first, then Gemini Flash-Lite, then Groq, then a plain fallback. Chat checks: a blocked-word list, then Cloudflare, then Gemini. No paid plans.
-**Why:** the design needs few AI calls, so free tiers should be enough. I'll confirm with a real test and stop each provider before its daily limit.
+**Decision:** two services, Cloudflare Workers AI and Gemini Flash-Lite, each the backup for the other, then a plain fallback. No paid plans.
+**Why:** the design needs few AI calls, so free tiers should be enough. A service that reaches its limit gets a rest, and the other one takes over.
 
 ## 6. Hosting
 **Decision:** my own VPS, deployed with Dokploy, at a subdomain of my existing domain. The app gets a memory cap so it can't affect anything else on the server.
@@ -50,7 +50,7 @@ The choices I've made so far, and why. I add to this as I go.
 ## 12. Predictions that can't be cheated
 **Decision:** each over has a row in the database that says if it's open. The first ball of the over locks that row in the same transaction that saves the ball, and a guess is only saved while the row is open. The primary key allows one guess per fan per over. Points are given in the same transaction as the over's last ball. If an innings ends early, overs that were never bowled give no points.
 **Why:** checking the time or the score in normal code leaves a tiny gap where a late guess could slip in. The database closes that gap.
-**Known limit:** the three demo matches repeat about every 30 minutes, so someone who watched them all could remember the overs. A real match wouldn't have this problem.
+**Known limit:** the three demo matches repeat about every 35 minutes, so someone who watched them all could remember the overs. A real match wouldn't have this problem.
 
 ## 13. AI goes through one gateway, and is always optional
 **Decision:** all AI calls go through one small gateway. It tries Cloudflare Workers AI (Gemma 4) first and Gemini Flash-Lite second, both on free plans. Each call has a short time limit. A service that is busy, out of free use or has a wrong key gets a rest, so we don't wait for it again and again. When the server starts, it tries each service once and logs whether it works.

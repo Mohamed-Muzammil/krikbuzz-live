@@ -34,10 +34,10 @@ body { min-width: 320px; line-height: 1.4; }
 .button.quiet { border-color: var(--board-line); color: #fff; }
 .link { min-height: 44px; font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0.5rem 0; text-decoration: underline; cursor: pointer; }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 1rem; background: var(--board); color: #fff; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--board); color: #fff; }
 .topbar h1 { font: 600 1.5rem/1 var(--display); white-space: nowrap; }
 .topbar h1 span { color: var(--gold); }
-.account { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .account-name small { display: block; font-size: 0.9375rem; line-height: 1.2; color: var(--gold); }
 .account-name { line-height: 1.25; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account em { font-style: normal; color: var(--board-dim); }
@@ -86,13 +86,20 @@ body { min-width: 320px; line-height: 1.4; }
 .mark.wicket { background: var(--red); border-color: var(--red); color: #fff; }
 
 .connection, .admin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem; background: var(--sheet); border-bottom: 1px solid var(--line); }
-.status { flex: 1 1 8rem; }
-.voice-choice { flex: 1 1 7.5rem; min-width: 0; max-width: 12rem; min-height: 44px; padding: 0 0.5rem; font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--ink-dim); border-radius: 4px; }
+.status { flex: 1 1 0; }
+.connection-note { flex-basis: 100%; font-weight: 600; }
+.connection-note:empty { position: absolute; } /* takes no space, but screen readers still watch it */
+.voice-button { flex: 1 1 calc(50% - 0.25rem); }
+.voice-choice { flex: 1 1 calc(50% - 0.25rem); min-width: 0; max-width: calc(50% - 0.25rem); min-height: 44px; padding: 0 0.5rem; font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--ink-dim); border-radius: 4px; }
 .voice-problem { flex-basis: 100%; }
 .status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--ink-dim); }
 .status.live::before { background: #1d8a4e; }
 .status.offline::before { background: var(--red); }
 .status.catching-up::before { background: var(--gold); }
+
+.admin .button { flex: 1; }
+.admin span { flex-basis: 100%; }
+.admin span:empty { position: absolute; }
 
 .tabs { position: sticky; top: 0; z-index: 1; display: flex; padding: 0 1rem; background: var(--page); border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1 1 auto; min-height: 48px; padding: 0 0.25rem; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-dim); font: 600 1.0625rem Barlow, sans-serif; cursor: pointer; }
@@ -128,8 +135,8 @@ body { min-width: 320px; line-height: 1.4; }
 
 .ask { display: grid; gap: 1rem; padding: 1.25rem 1rem 3rem; }
 .ask h2 { font: 600 1.75rem/1.15 var(--display); }
-.examples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.examples .button { font-weight: 400; border-color: var(--line); background: var(--sheet); }
+.examples { display: grid; gap: 0.5rem; }
+.examples .button { text-align: left; font-weight: 400; border-color: var(--line); background: var(--sheet); }
 .replies { display: grid; gap: 0.75rem; }
 .replies:empty { display: none; }
 .reply { padding: 0.75rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
@@ -140,7 +147,7 @@ body { min-width: 320px; line-height: 1.4; }
 .predict h3 { font-size: 1.125rem; margin-bottom: 0.5rem; }
 .hint { color: var(--ink-dim); }
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 1rem 0 0.75rem; }
-.choice { min-height: 72px; padding: 0.25rem; border: 1px solid var(--ink-dim); border-radius: 4px; background: var(--sheet); color: var(--ink); font: 600 1.375rem/1.1 var(--display); cursor: pointer; }
+.choice { min-height: 72px; padding: 0.25rem; border: 1px solid var(--ink-dim); border-radius: 4px; background: var(--sheet); color: var(--ink); font: 600 clamp(1.2rem, 6vw, 1.375rem)/1.1 var(--display); cursor: pointer; }
 .choice:disabled { cursor: default; color: var(--ink-dim); border-color: var(--line); }
 .choice.picked { background: var(--board); border-color: var(--board); color: #fff; }
 .predict-status { min-height: 1.4em; font-weight: 600; }
@@ -162,7 +169,7 @@ td:last-child { font-weight: 600; }
 .feed { padding: 0 1rem 3rem; }
 .feed h3 { display: flex; justify-content: space-between; gap: 1rem; margin: 1.25rem 0 0.375rem; font-size: 1rem; font-weight: 600; }
 .feed h3 span { font-weight: 400; color: var(--ink-dim); text-align: right; }
-.feed ol { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+.feed ol { overflow: hidden; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
 .feed li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem; }
 .feed li + li { border-top: 1px solid var(--line); }
 .feed li.recovered { background: #fdf4d8; }
@@ -194,11 +201,16 @@ input { font: 400 1rem Barlow, sans-serif; min-height: 44px; padding: 0.5rem 0.7
   .reminder button:hover { background: #f1f7f4; }
   .choice:hover:not(:disabled) { border-color: var(--board); background: #f1f7f4; }
 }
+@media (max-width: 359px) {
+  .account-name small { font-size: 0.8125rem; }
+  .account .button { padding-inline: 0.625rem; }
+}
 @media (min-width: 860px) {
   .match { display: grid; grid-template-columns: 26rem minmax(0, 40rem); justify-content: center; align-items: start; gap: 2rem; padding: 1.5rem; }
   .board-column { position: sticky; top: 1.5rem; border-radius: 8px; overflow: hidden; }
   .feed, .tabs, .reminder, .chat, .ask { padding-inline: 0; }
   .predict { padding-inline: 0; }
+  .examples { display: flex; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tile > span, .award { animation: none; }

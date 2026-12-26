@@ -90,7 +90,7 @@ export function ChatPanel({ user, chat, isOpen, onLogIn }: Props) {
             value={draft}
             onChange={(event) => chat.type(event.target.value)}
             maxLength={MAX_MESSAGE_LENGTH}
-            placeholder="Say something about the match"
+            placeholder="Say something…"
             autoComplete="off"
             enterKeyHint="send"
             aria-describedby="chat-error"

@@ -20,9 +20,9 @@ When a match is on, many fans open the same screen at the same moment. The score
 - [x] **M2 Live feed:** every delivery saved with a sequence number (`seq`). Scoreboard shows runs, wickets, overs (legal balls only) and run rate, correct after every ball.
 - [x] **M3 Realtime:** every fan gets each ball within 1 second. A reconnecting fan sends their last `seq` and gets every missed ball, in order, before any live ones.
 - [x] **M4 Predictions:** before each over, fans predict its runs: `0-5`, `6-10` or `11+`. Locked when the over starts, one prediction per fan per over. Scored after the over: 10 points for the right bucket, 3 for the next one. Live leaderboard.
-- [ ] **M5 Fan chat:** live chat per match, limited to 5 messages per 10 seconds per fan. AI moderation blocks abuse with HTTP 422.
-- [ ] **M6 AI:** one commentary line for every ball, made from that ball's data only and never delaying the feed. "Ask the match" answers from stored data, never invents a number, and says so when the data can't answer.
-- [ ] **M7 Product quality:** works well on phones; loading, empty and error states; keyboard and screen-reader basics.
+- [x] **M5 Fan chat:** live chat per match, limited to 5 messages per 10 seconds per fan. AI moderation blocks abuse with HTTP 422.
+- [x] **M6 AI:** one commentary line for every ball, made from that ball's data only and never delaying the feed. "Ask the match" answers from stored data, never invents a number, and says so when the data can't answer.
+- [x] **M7 Product quality:** works well on phones; loading, empty and error states; keyboard and screen-reader basics.
 
 ## Good to have
 - [ ] **G1:** run the WebSocket hub on 2 instances with Redis pub/sub.
