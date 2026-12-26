@@ -24,7 +24,7 @@ interface Options {
 
 const BALLS_KEPT = 120;
 const MESSAGES_KEPT = 100;
-const QUIET_LIMIT_MS = 8_000; // a ball comes every 2.5 s, so this much silence means the line is dead
+const QUIET_LIMIT_MS = 8_000; // a ball comes every 2.8 s, so this much silence means the line is dead
 
 export class LiveMatch {
   private snapshot: Snapshot = { status: "connecting", balls: [], recovered: null, leaderboard: null, chat: [] };

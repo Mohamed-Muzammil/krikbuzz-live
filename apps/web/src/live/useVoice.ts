@@ -1,30 +1,50 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Ball } from "./liveMatch";
-import { browserSpeaker, VoiceCommentary } from "./voice";
+import { deviceSpeaker, recordedSpeaker } from "./speakers";
+import { VoiceCommentary } from "./voice";
+import { VOICES, type VoiceId } from "./voice-files";
 
-export type VoiceState = "unavailable" | "off" | "on" | "problem";
+export type VoiceState = "off" | "on" | "problem";
+
+const CHOICE = "krikbuzz-voice";
+
+function savedChoice(): VoiceId {
+  try {
+    const saved = localStorage.getItem(CHOICE);
+    return VOICES.find((voice) => voice.id === saved)?.id ?? VOICES[0].id;
+  } catch {
+    return VOICES[0].id; // storage is blocked
+  }
+}
 
 /** Voice commentary. Off until the fan taps the button, on every visit. */
 export function useVoice(latest: Ball | undefined, oversPerSide: number) {
-  const [state, setState] = useState<VoiceState>("speechSynthesis" in window ? "off" : "unavailable");
-  const [voice] = useState(() => {
-    if (!("speechSynthesis" in window)) return null;
-    window.speechSynthesis.getVoices(); // some browsers only start loading voices when asked
-    const commentary: VoiceCommentary = new VoiceCommentary(
-      browserSpeaker(() => {
-        commentary.stop();
-        setState("problem");
-      }),
-      oversPerSide,
-    );
-    return commentary;
-  });
+  const [state, setState] = useState<VoiceState>("off");
+  const [choice, setChoice] = useState(savedChoice);
+  const current = useRef(choice); // read when a line starts
+  const sounds = useRef<ReadonlySet<string>>(new Set());
+  const [voice] = useState(
+    () =>
+      new VoiceCommentary(
+        recordedSpeaker({ audio: new Audio(), voice: () => current.current, has: (name) => sounds.current.has(name), fallback: deviceSpeaker() }),
+        oversPerSide,
+        () => setState("problem"),
+      ),
+  );
+
+  // The list of sounds we have. Without it the device's own voice is used.
+  useEffect(() => {
+    fetch("/voice/list.json")
+      .then((response) => (response.ok ? response.json() : []))
+      .then((names: string[]) => void (sounds.current = new Set(names)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
-    if (latest) voice?.ball(latest);
+    if (latest) voice.ball(latest);
   }, [voice, latest]);
 
-  useEffect(() => () => voice?.stop(), [voice]);
+  useEffect(() => () => voice.stop(), [voice]);
 
   // A phone that locks itself stops the voice, so keep the screen awake while it is on.
   useEffect(() => {
@@ -47,7 +67,6 @@ export function useVoice(latest: Ball | undefined, oversPerSide: number) {
   }, [state]);
 
   function toggle() {
-    if (!voice) return;
     if (state === "on") {
       voice.stop();
       setState("off");
@@ -57,5 +76,19 @@ export function useVoice(latest: Ball | undefined, oversPerSide: number) {
     }
   }
 
-  return { state, toggle };
+  function choose(id: VoiceId) {
+    current.current = id;
+    setChoice(id);
+    try {
+      localStorage.setItem(CHOICE, id);
+    } catch {
+      // storage is blocked: the choice still counts until the page is closed
+    }
+    // Start again, so the fan hears the new voice at once. Phones also want a tap before a new voice may play.
+    voice.stop();
+    voice.start(latest);
+    setState("on");
+  }
+
+  return { state, toggle, choice, choose };
 }

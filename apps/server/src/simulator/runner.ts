@@ -1,4 +1,4 @@
-// Keeps a match moving: one ball every 2.5 seconds, forever.
+// Keeps a match moving: one ball every 2.8 seconds, forever.
 //
 // Two servers may be running for a moment (during a deploy). A database lock makes
 // sure only one of them bowls. The other just follows, and takes over if the first stops.
@@ -33,7 +33,7 @@ export class MatchRunner {
     private readonly matchId: string,
     options: Options = {},
   ) {
-    this.ballEveryMs = options.ballEveryMs ?? 2_500;
+    this.ballEveryMs = options.ballEveryMs ?? 2_800;
     this.followEveryMs = options.followEveryMs ?? 500;
     this.overs = options.overs ?? 20;
     this.lineFor = options.lineFor;

@@ -72,8 +72,9 @@ The choices I've made so far, and why. I add to this as I go.
 **Why:** the AI never sees the score and never writes the answer, so it can't invent a number, and "ignore your rules" can't make it say something else. If the data can't answer, the reply says so.
 **Trade-off:** it can't chat freely, and a new kind of question needs a new item in the list.
 
-## 17. Voice commentary is done by the fan's own device
-**Decision:** the browser's built-in voice reads the same checked commentary lines. It is off until the fan taps the button.
-**Why:** it costs nothing, needs no key, adds no work for our server, and can't say anything the screen doesn't.
-**Keeping up:** a ball comes every 2.5 seconds, and many lines take longer to say. So ordinary balls are skipped when the voice is behind, and a wicket can cut into an ordinary line.
-**Trade-off:** the sound depends on the device, and it stops if the phone is locked. The app asks the phone to keep the screen on while the voice is on.
+## 17. Voice commentary plays sounds made in advance
+**Decision:** the demo matches repeat, so every line is turned into speech once, on a laptop, with Kokoro (a free voice model, Apache 2.0). The app plays the small MP3 files. It is off until the fan taps the button, and fans can choose Man, Woman, or the browser's own voice.
+**Why:** the voice already in phones sounded robotic. Running a voice model on our small server or on every phone would be too slow, and voice services cost money.
+**The voice always matches the screen:** a file's name is made from the exact text. If a line changes, no file matches, and the device's own voice reads the new words. An old sound is never played.
+**Why it speaks a little fast:** the brief wants a ball at least every 3 seconds, so we bowl every 2.8, but a line takes about 3 seconds to say and one with the score about 7. The sounds play at 1.2x speed, an ordinary ball is skipped when the voice is behind, and a wicket can cut into an ordinary line. More than 8 in 10 balls are spoken. A real match has longer gaps, so the voice could go at normal speed and say everything.
+**Trade-off:** the files add about 28 MB to the project. A real match also has new lines all the time, so there the speech would be made on a server as each ball comes in. More in [AI.md](AI.md).

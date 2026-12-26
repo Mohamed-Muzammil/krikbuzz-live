@@ -1,5 +1,6 @@
 import type { Snapshot, Status } from "../live/liveMatch";
-import type { VoiceState } from "../live/useVoice";
+import type { useVoice } from "../live/useVoice";
+import { VOICES, type VoiceId } from "../live/voice-files";
 
 const TEXT: Record<Status, string> = {
   connecting: "Connecting…",
@@ -12,7 +13,7 @@ interface Props {
   status: Status;
   recovered: Snapshot["recovered"];
   onDrop: () => void;
-  voice: { state: VoiceState; toggle: () => void };
+  voice: ReturnType<typeof useVoice>;
 }
 
 export function ConnectionBar({ status, recovered, onDrop, voice }: Props) {
@@ -28,17 +29,24 @@ export function ConnectionBar({ status, recovered, onDrop, voice }: Props) {
           </strong>
         )}
       </p>
-      {voice.state !== "unavailable" && (
-        <button type="button" className={`button ${voice.state === "on" ? "primary" : ""}`} onClick={voice.toggle}>
-          {voice.state === "on" ? "Stop voice" : "Hear commentary"}
-        </button>
+      <button type="button" className={`button ${voice.state === "on" ? "primary" : ""}`} onClick={voice.toggle}>
+        {voice.state === "on" ? "Stop voice" : "Hear commentary"}
+      </button>
+      {voice.state !== "off" && (
+        <select className="voice-choice" aria-label="Commentary voice" value={voice.choice} onChange={(event) => voice.choose(event.target.value as VoiceId)}>
+          {VOICES.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
       )}
       <button type="button" className="button" onClick={onDrop} disabled={status !== "live"}>
         Lose network for 10 s
       </button>
       {voice.state === "problem" && (
         <p className="voice-problem" role="alert">
-          This browser can't read aloud right now. Check that your device has an English voice, then try again.
+          The voice can't play right now. Check your sound and connection, or pick another voice.
         </p>
       )}
     </section>

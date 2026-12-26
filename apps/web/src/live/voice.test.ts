@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Ball } from "./liveMatch";
-import { lineFor, pickVoice, VoiceCommentary } from "./voice";
+import { pickVoice, recordedSpeaker } from "./speakers";
+import { lineFor, type Speaker, VoiceCommentary } from "./voice";
+import { soundName, type VoiceId } from "./voice-files";
 
 const ball = (seq: number, change: Partial<Ball> = {}, score: Partial<Ball["scoreAfter"]> = {}) =>
   ({
@@ -13,9 +15,10 @@ const six = (seq: number) => ball(seq, { runsBatter: 6 });
 /** Remembers what was said. `end()` finishes the current line. */
 function setup() {
   const said: string[] = [];
-  let done = () => {};
-  const voice = new VoiceCommentary({ speak: (text, onDone) => void (said.push(text), (done = onDone)), stop: () => said.push("(stopped)") }, 20);
-  return { voice, said, end: () => done() };
+  let done: (heard: boolean) => void = () => {};
+  const problem = vi.fn();
+  const voice = new VoiceCommentary({ speak: (text, onDone) => void (said.push(text), (done = onDone)), stop: () => said.push("(stopped)") }, 20, problem);
+  return { voice, said, problem, end: (heard = true) => done(heard) };
 }
 function started() {
   const s = setup();
@@ -31,7 +34,7 @@ describe("voice commentary", () => {
     voice.ball(ball(1));
     expect(said).toEqual([]);
     voice.start(ball(1));
-    expect(said).toEqual(["Voice commentary is on. Hawks are 50 for 2."]);
+    expect(said).toEqual(["Voice commentary is on."]);
     voice.stop();
     voice.ball(six(2));
     expect(said.at(-1)).toBe("(stopped)");
@@ -92,5 +95,87 @@ describe("voice commentary", () => {
     expect(pickVoice(voices)?.lang).toBe("en_IN");
     expect(pickVoice(voices.slice(0, 2))?.lang).toBe("en-US");
     expect(pickVoice([{ lang: "de-DE" }])).toBeUndefined();
+  });
+});
+
+describe("when a line can't be heard", () => {
+  it("carries on after one, and gives up after two in a row", () => {
+    const { voice, said, problem, end } = started();
+    voice.ball(ball(2));
+    end(false);
+    voice.ball(ball(3));
+    end();
+    voice.ball(ball(4));
+    end(false);
+    expect(problem).not.toHaveBeenCalled();
+    voice.ball(ball(5));
+    end(false);
+    expect(problem).toHaveBeenCalledTimes(1);
+    voice.ball(ball(6));
+    expect(said.at(-1)).toBe("(stopped)");
+  });
+});
+
+describe("recorded voice", () => {
+  function player(known: string[], choice: VoiceId = "woman") {
+    const audio = { src: "", pause: vi.fn(), play: vi.fn(() => Promise.resolve()) } as unknown as HTMLAudioElement;
+    const fallback = { speak: vi.fn(), stop: vi.fn() } satisfies Speaker;
+    const names = new Set(known.map(soundName));
+    const speaker = recordedSpeaker({ audio, voice: () => choice, has: (name) => names.has(name), fallback });
+    return { audio, fallback, speaker };
+  }
+
+  it("plays the file made for exactly these words", () => {
+    const { audio, fallback, speaker } = player(["Absolutely marvelous!"]);
+    const done = vi.fn();
+    speaker.speak("Absolutely marvelous!", done);
+    expect(audio.src).toBe(`/voice/woman/${soundName("Absolutely marvelous!")}.mp3`);
+    expect(fallback.speak).not.toHaveBeenCalled();
+    audio.onended!(new Event("ended"));
+    expect(done).toHaveBeenCalledWith(true);
+  });
+
+  it("never plays an old sound when the words have changed: the device reads the new words", () => {
+    const { audio, fallback, speaker } = player(["Absolutely marvelous!"]);
+    speaker.speak("Marvelous, absolutely!", vi.fn());
+    expect(audio.src).toBe("");
+    expect(fallback.speak).toHaveBeenCalledWith("Marvelous, absolutely!", expect.any(Function));
+  });
+
+  it("lets the device read everything when the fan picks the browser voice", () => {
+    const { audio, fallback, speaker } = player(["Six!"], "browser");
+    speaker.speak("Six!", vi.fn());
+    expect(audio.src).toBe("");
+    expect(fallback.speak).toHaveBeenCalledWith("Six!", expect.any(Function));
+  });
+
+  it("lets the device read a line when its file is broken, and only once", async () => {
+    const { audio, fallback, speaker } = player(["Six!"]);
+    vi.mocked(audio.play).mockRejectedValue(new Error("broken"));
+    speaker.speak("Six!", vi.fn());
+    (audio.onerror as () => void)();
+    await Promise.resolve();
+    expect(fallback.speak).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips a line that loads too slowly", () => {
+    vi.useFakeTimers();
+    const { speaker, fallback } = player(["Six!"]);
+    const done = vi.fn();
+    speaker.speak("Six!", done);
+    vi.advanceTimersByTime(3_100);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(fallback.speak).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("ignores an old line that ends after a new one has started", () => {
+    const { audio, speaker } = player(["One.", "Two."]);
+    const first = vi.fn();
+    speaker.speak("One.", first);
+    const oldEnd = audio.onended!;
+    speaker.speak("Two.", vi.fn());
+    oldEnd.call(audio, new Event("ended"));
+    expect(first).not.toHaveBeenCalled();
   });
 });

@@ -21,7 +21,7 @@ export function website(): RequestHandler {
       // Files in /assets get a new name when they change, so browsers may keep them.
       // Everything else is checked again each time, so a new version shows up at once.
       const forever = /[\\/]assets[\\/]/.test(path);
-      res.setHeader("Cache-Control", forever ? "public, max-age=31536000, immutable" : "no-cache");
+      res.setHeader("Cache-Control", forever ? "public, max-age=31536000, immutable" : path.endsWith(".mp3") ? "public, max-age=604800" : "no-cache");
     },
   });
 }
