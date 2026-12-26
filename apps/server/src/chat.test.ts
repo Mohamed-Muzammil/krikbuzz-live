@@ -39,13 +39,13 @@ const neverAnswers: Provider = {
 
 describe("blocked words", () => {
   it("catches abuse, also when it is disguised", () => {
-    for (const text of ["you bastard", "FUCK this", "f u c k you", "f.u.c.k", "fuuuuck", "b1tch", "fück", "chutiya umpire", "go kill yourself", "i'll kill you"]) {
+    for (const text of ["you bastard", "FUCK this", "f u c k you", "f.u.c.k", "fuuuuck", "b1tch", "fück", "chutiya umpire", "go kill yourself", "i'll kill you", "Moodra vaiya", "vaaya moodu da"]) {
       expect(hasBlockedWord(text), text).toBe(true);
     }
   });
 
   it("leaves normal cricket talk alone", () => {
-    for (const text of ["He killed that ball!", "what an assist", "Scunthorpe fans here", "SIX!!!", "a b c d", "4 6 4 W", "shoot, he dropped it", "वाह क्या शॉट है", "Dickwella is batting"]) {
+    for (const text of ["He killed that ball!", "what an assist", "Scunthorpe fans here", "SIX!!!", "a b c d", "4 6 4 W", "shoot, he dropped it", "वाह क्या शॉट है", "Dickwella is batting", "good mood today", "vaiya what a shot", "moody pitch"]) {
       expect(hasBlockedWord(text), text).toBe(false);
     }
   });

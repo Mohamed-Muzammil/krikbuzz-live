@@ -119,6 +119,13 @@ const MIGRATIONS = [
       ALTER TABLE balls ADD COLUMN commentary text NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: "006_livelier_commentary",
+    sql: `
+      -- The first lines were correct but flat. Clear them so the AI writes them again.
+      DELETE FROM commentary;
+    `,
+  },
 ];
 
 /** Bring the database up to date. Safe to run on every start. */

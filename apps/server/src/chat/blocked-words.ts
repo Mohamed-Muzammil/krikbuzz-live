@@ -14,7 +14,11 @@ const WORDS = new Set(
   ).split(" "),
 );
 
-const PHRASES = [/\bkill (yourself|urself|ur self)\b/, /\b(go|just) die\b/, /\bi( wi|')?ll kill (you|u)\b/, /\bson of a bitch\b/];
+const PHRASES = [
+  /\bmoo?d(u|ra|raa|uda|udaa)?\s+va+i?y(a|e|ai)?\b/, // Tamil: "shut your mouth", in either word order
+  /\bva+i?y(a|e|ai)?\s+moo?d(u|ra|raa|uda|udaa)?\b/,
+  /\bkill (yourself|urself|ur self)\b/, /\b(go|just) die\b/, /\bi( wi|')?ll kill (you|u)\b/, /\bson of a bitch\b/,
+];
 
 const LOOKALIKES: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i" };
 

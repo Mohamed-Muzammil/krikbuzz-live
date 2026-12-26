@@ -36,10 +36,13 @@ const CLAIMS: { words: RegExp; isTrue: (ball: Delivery) => boolean }[] = [
   { words: /\b(two|couple|brace|double)\b/i, isTrue: (b) => b.runsBatter === 2 },
   { words: /\b(three|triple)\b/i, isTrue: (b) => b.runsBatter === 3 },
   { words: /\bsingles?\b/i, isTrue: (b) => b.runsBatter === 1 },
+  { words: /\bone run\b/i, isTrue: (b) => b.runsBatter + b.extraRuns === 1 },
+  // About other balls. Each line must stand on its own ball.
+  { words: /\b(another|again|back[ -]to[ -]back|consecutive|in a row|(this|the|an) over|next ball|last ball|previous)\b/i, isTrue: () => false },
   // Not in our data at all, so always made up.
   {
     words:
-      /\b(covers?|mid-?(wicket|on|off)|long-?(on|off)|point|slips?|gully|third man|fine leg|square|yorker|bouncer|full toss|googly|slower|swing\w*|spin\w*|pull(s|ed)?|driv(e|es|en)|drove|cuts?|hook(s|ed)?|sweeps?|swept|flick(s|ed)?|crowds?|fans|stands?|fielders?|keeper|umpire|captain|debut|hundred|century|fifty|hat-?trick|seven|eight|nine|ten)\b/i,
+      /\b(covers?|mid-?(wicket|on|off)|long-?(on|off)|point|slips?|gully|third man|fine leg|square|yorker|bouncer|full toss|googly|slower|defen\w*|block(s|ed)?|edge[sd]?|swing\w*|spin\w*|pull(s|ed)?|driv(e|es|en)|drove|cuts?|hook(s|ed)?|sweeps?|swept|flick(s|ed)?|crowds?|fans|stands?|fielders?|keeper|umpire|captain|debut|hundred|century|fifty|hat-?trick|seven|eight|nine|ten)\b/i,
     isTrue: () => false,
   },
 ];

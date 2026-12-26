@@ -12,12 +12,22 @@ const ROUNDS = 3; // a line that fails the check gets two more chances
 const RULES = `You are a lively cricket commentator. You get the balls of one over as JSON. Write one line for each ball.
 
 Rules for every line:
-- 6 to 16 words, exciting but simple English.
+- 6 to 16 words, simple English, with the feeling of live TV. React to the ball, don't just report it.
 - Use only what is written for that ball. The bowler bowls it and the batter faces it. Don't mix them up.
 - Never invent details: no shot names, directions, fielding positions, type of delivery, crowd, weather or history.
 - Never write digits, scores or totals.
 - Only use the two names given for that ball. Say "out", "four" or "six" only if it happened on that ball.
-- Don't mention other balls. Vary the wording.
+- Every line stands alone. Never write "another", "again" or "this over".
+- Start lines in different ways. Avoid flat lines such as "X bowls a dot ball to Y" or "Y takes a single run off X".
+
+The style we want, with A as bowler and B as batter:
+no run: Nothing doing for B! A wins that little battle.
+one run: Quick feet from B, and they steal a single.
+FOUR: Oh, that is lovely! B races it away for four.
+SIX: That is enormous! B sends A into orbit for six!
+wide ball: Oh dear, A loses control and that is a wide.
+WICKET, caught: Big moment! A has the breakthrough, and B is caught!
+Write your own lines in this style. Don't copy these.
 
 Answer with one line per ball and nothing else, in this form:
 1| your line

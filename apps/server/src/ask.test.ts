@@ -90,6 +90,8 @@ describe("answers", () => {
   });
 
   it("says so when something hasn't happened", () => {
+    const out = all.state.innings[0]!.batters.find((b) => b.out)!;
+    expect(ask({ intent: "batter", player: out.name })).toContain("and is out");
     const early = playTo(3);
     expect(ask({ intent: "over", over: 9 }, early)).toContain("hasn't been bowled yet");
     expect(ask({ intent: "over", over: 45 }, early)).toContain("only 20 overs");
@@ -134,6 +136,8 @@ describe("understanding questions", () => {
     expect(await understand("who's smashing it?", DEMO_TEAMS)).toEqual({ intent: "top_scorer" });
     await understand("Who's smashing it", DEMO_TEAMS);
     expect(provider.ask).toHaveBeenCalledTimes(1);
+    const forgetful = createUnderstand(new AiGateway([{ name: "ai", ask: async () => "over|-|-|-" }]));
+    expect(await forgetful("runs in over 45", DEMO_TEAMS)).toEqual({ intent: "over", over: 45 });
     expect(await createUnderstand(new AiGateway([]))("who's smashing it?", DEMO_TEAMS)).toBeNull();
   });
 });
@@ -151,6 +155,19 @@ describe("commentary", () => {
     expect(checkLine("Up in the air and caught! Sethi has to go.", caught)).toBeTruthy();
   });
 
+  it("accepts the style examples we give the AI", () => {
+    const wide = ball({ extraType: "wide", extraRuns: 1, legal: false });
+    const examples: [string, Delivery][] = [
+      ["Nothing doing for Kabir Sethi! Krish Bhalla wins that little battle.", ball()],
+      ["Quick feet from Kabir Sethi, and they steal a single.", ball({ runsBatter: 1 })],
+      ["Oh, that is lovely! Kabir Sethi races it away for four.", ball({ runsBatter: 4 })],
+      ["That is enormous! Kabir Sethi sends Krish Bhalla into orbit for six!", ball({ runsBatter: 6 })],
+      ["Oh dear, Krish Bhalla loses control and that is a wide.", wide],
+      ["Big moment! Krish Bhalla has the breakthrough, and Kabir Sethi is caught!", caught],
+    ];
+    for (const [line, delivery] of examples) expect(checkLine(line, delivery), line).toBe(line);
+  });
+
   it("refuses anything the ball's data doesn't say", () => {
     const wrong: [string, Delivery][] = [
       ["Kabir Sethi smashes it for six!", ball({ runsBatter: 4 })],
@@ -162,6 +179,9 @@ describe("commentary", () => {
       ["Imran Sheikh misses that one completely.", ball()],
       ["Just like Kohli, Sethi leaves it alone.", ball()],
       ["Kabir Sethi brings up his fifty!", ball({ runsBatter: 1 })],
+      ["Another wide ball from Krish Bhalla!", ball({ extraType: "wide", extraRuns: 1, legal: false })],
+      ["Krish Bhalla finishes the over with a dot ball.", ball()],
+      ["Kabir Sethi defends that one well.", ball()],
       ["Ok", ball()],
       [`Kabir Sethi waits ${"and waits ".repeat(20)}`, ball()],
     ];

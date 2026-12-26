@@ -85,7 +85,7 @@ export function answer(asked: Asked, state: MatchState, balls: BallEvent[]): str
       const batter = state.innings.flatMap((inn) => inn.batters).find((b) => b.name === asked.player);
       if (!batter) return `${asked.player} hasn't batted in this match${state.finished ? "" : " yet"}.`;
       const rate = batter.balls > 0 ? ` Strike rate ${((batter.runs * 100) / batter.balls).toFixed(1)}.` : "";
-      return `${batterText(batter, inningsOver(batter))}, with ${some(batter.fours, "four")} and ${batter.sixes} ${batter.sixes === 1 ? "six" : "sixes"}.${rate}`;
+      return `${batterText(batter, inningsOver(batter))}, with ${some(batter.fours, "four")} and ${batter.sixes} ${batter.sixes === 1 ? "six" : "sixes"}${batter.out ? ", and is out" : ""}.${rate}`;
     }
 
     case "best_bowler": {

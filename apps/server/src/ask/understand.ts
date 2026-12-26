@@ -118,8 +118,10 @@ export function createUnderstand(ai: AiGateway): Understand {
     try {
       const choice = await ai.ask({ system: rules(teams), user: JSON.stringify({ question }), maxTokens: 40 }, LIMITS, (text) => readChoice(text, teams));
       if (!choice) return null;
-      // The over must really be in the question, not a guess.
-      if (choice.value.over !== undefined && !/\d/.test(question)) delete choice.value.over;
+      // The over must really be in the question, not a guess. If the AI missed it, read it ourselves.
+      const numbers = question.match(/\d+/g) ?? [];
+      if (choice.value.over !== undefined && numbers.length === 0) delete choice.value.over;
+      if (choice.value.intent === "over" && choice.value.over === undefined && numbers.length === 1) choice.value.over = Number(numbers[0]);
       remembered.set(key, choice.value);
       if (remembered.size > REMEMBERED) remembered.delete(remembered.keys().next().value!);
       return choice.value;
